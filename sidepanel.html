@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Review Reply Drafter</title>
+    <link rel="stylesheet" href="sidepanel.css" />
+  </head>
+  <body>
+    <header>
+      <h1 id="siteName">Review replies</h1>
+      <button id="settingsToggle" class="link">Settings</button>
+    </header>
+
+    <section id="unlock" hidden>
+      <label>Manager PIN <input id="pinEntry" type="password" inputmode="numeric" autocomplete="off" /></label>
+      <div class="row">
+        <button id="unlockBtn" class="primary">Unlock settings</button>
+        <button id="unlockCancel">Cancel</button>
+      </div>
+      <p id="unlockError" class="err"></p>
+    </section>
+
+    <section id="settings" hidden>
+      <label>DeepSeek API key <input id="apiKey" type="password" autocomplete="off" placeholder="sk-…" /></label>
+      <p id="keyState" class="hint"></p>
+      <label>Model <input id="model" type="text" /></label>
+      <label>Hotel name <input id="hotelName" type="text" /></label>
+      <label>Location <input id="hotelPlace" type="text" /></label>
+      <label>Greeting ({name} = guest's first name) <input id="greeting" type="text" /></label>
+      <label>Sign-off <textarea id="signature" rows="3"></textarea></label>
+      <label>Look back (months) <input id="months" type="number" min="1" max="12" /></label>
+      <label>Google business name (only its reviews are drafted) <input id="googleBusiness" type="text" /></label>
+      <label>Manager PIN <input id="pinNew" type="password" inputmode="numeric" autocomplete="off" /></label>
+      <label>Repeat PIN <input id="pinRepeat" type="password" inputmode="numeric" autocomplete="off" /></label>
+      <p id="pinState" class="hint"></p>
+      <div class="row">
+        <button id="saveSettings" class="primary">Save &amp; lock</button>
+        <button id="lockBtn">Lock</button>
+      </div>
+      <p class="hint">The key is stored only in this Chrome profile, is never shown again after saving, and is sent only to api.deepseek.com.</p>
+    </section>
+
+    <section id="setupNeeded" class="notice" hidden>
+      <strong>Not set up yet.</strong>
+      <p>Ask your manager to open Settings and add the DeepSeek key.</p>
+    </section>
+
+    <section id="notOnPage" class="notice" hidden>
+      <strong>Open a reviews page first.</strong>
+      <p>Booking.com: in the extranet, go to Guest Reviews → Guest Reviews.<br />Google: open Business Profile Manager → Reviews.<br />Agoda: in the Partner Portal, go to Guest reviews.<br />Tripadvisor: in Tripadvisor for Business (Management Center), open Reviews.</p>
+      <div class="row">
+        <button id="goToReviews" hidden>Go to Guest Reviews</button>
+        <button id="goToGoogle">Go to Google reviews</button>
+      </div>
+    </section>
+
+    <section id="actions">
+      <button id="scan" class="primary">Find &amp; draft</button>
+      <button id="fill">Fill this page</button>
+    </section>
+    <button id="nextDrafts" class="wide">Next page with drafts →</button>
+    <p id="status" class="status"></p>
+
+    <ul id="list"></ul>
+    <p id="empty" class="hint" hidden>No unanswered reviews with text in this period.</p>
+
+    <script type="module" src="sidepanel.js"></script>
+  </body>
+</html>

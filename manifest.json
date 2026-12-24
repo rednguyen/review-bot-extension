@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Review Reply Drafter",
+  "version": "0.4.0",
+  "description": "Drafts replies to unanswered guest reviews on Booking.com, Google, Agoda and Tripadvisor with DeepSeek. You review each draft and send it yourself.",
+  "permissions": ["sidePanel", "storage", "scripting", "activeTab"],
+  "host_permissions": ["https://admin.booking.com/*", "https://business.google.com/*", "https://portal.agoda.com/*", "https://www.tripadvisor.com/*", "https://api.deepseek.com/*"],
+  "background": { "service_worker": "background.js" },
+  "side_panel": { "default_path": "sidepanel.html" },
+  "action": { "default_title": "Draft review replies" }
+}

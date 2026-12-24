@@ -1,0 +1,47 @@
+[hidden] { display: none !important; }
+:root {
+  --blue: #003b95;
+  --blue-light: #006ce4;
+  --line: #e2e2e2;
+  --muted: #6b6b6b;
+  font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: #1a1a1a;
+}
+body { margin: 0; padding: 12px; }
+header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+h1 { font-size: 16px; margin: 0; color: var(--blue); }
+button {
+  font: inherit; border: 1px solid var(--blue-light); color: var(--blue-light); background: #fff;
+  border-radius: 6px; padding: 6px 10px; cursor: pointer;
+}
+button:hover:not(:disabled) { background: #f0f6ff; }
+button:disabled { opacity: 0.45; cursor: default; }
+button.primary { background: var(--blue-light); color: #fff; }
+button.primary:hover:not(:disabled) { background: var(--blue); }
+button.link { border: 0; padding: 0; background: none; text-decoration: underline; }
+#actions { display: flex; gap: 8px; }
+#actions button { flex: 1; }
+button.wide { width: 100%; margin-top: 8px; }
+#settings, #unlock { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 10px; }
+#settings label, #unlock label { display: grid; gap: 3px; color: var(--muted); }
+input, textarea { font: inherit; border: 1px solid #bdbdbd; border-radius: 6px; padding: 6px; color: #1a1a1a; }
+.hint { color: var(--muted); font-size: 12px; margin: 4px 0; }
+.notice { background: #fff8e1; border: 1px solid #f5c242; border-radius: 8px; padding: 10px; margin-bottom: 10px; }
+.notice p { margin: 4px 0 8px; }
+.status { color: var(--muted); min-height: 1.4em; margin: 8px 0; }
+.status.error { color: #c00; }
+ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+li { border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+.top { display: flex; gap: 8px; align-items: center; }
+.score { background: var(--blue); color: #fff; font-weight: 600; border-radius: 6px 6px 6px 0; padding: 2px 6px; }
+.score.low { background: #c00; }
+.who { font-weight: 600; }
+.meta { color: var(--muted); font-size: 12px; margin-left: auto; text-align: right; }
+.review { margin: 6px 0; white-space: pre-wrap; }
+.review .t { font-weight: 600; }
+.review .neg { color: #8a2b2b; }
+li textarea { width: 100%; box-sizing: border-box; min-height: 140px; resize: vertical; }
+.row { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+.row .hint { margin-left: auto; }
+.err { color: #c00; font-size: 12px; }
+li.answered { opacity: 0.5; }
