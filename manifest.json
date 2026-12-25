@@ -1,11 +1,15 @@
 {
   "manifest_version": 3,
-  "name": "Review Reply Drafter",
-  "version": "0.4.0",
-  "description": "Drafts replies to unanswered guest reviews on Booking.com, Google, Agoda and Tripadvisor with DeepSeek. You review each draft and send it yourself.",
+  "name": "Laluna Assistant",
+  "version": "0.8.0",
+  "description": "Drafts replies to unanswered guest reviews on Booking.com, Google, Agoda, Tripadvisor and Expedia, and to Booking.com, Agoda and Expedia guest messages, with DeepSeek. You review each draft and send it yourself.",
   "permissions": ["sidePanel", "storage", "scripting", "activeTab"],
-  "host_permissions": ["https://admin.booking.com/*", "https://business.google.com/*", "https://portal.agoda.com/*", "https://www.tripadvisor.com/*", "https://api.deepseek.com/*"],
+  "host_permissions": ["https://admin.booking.com/*", "https://business.google.com/*", "https://portal.agoda.com/*", "https://www.tripadvisor.com/*", "https://apps.expediapartnercentral.com/*", "https://api.deepseek.com/*", "https://*.supabase.co/*"],
   "background": { "service_worker": "background.js" },
   "side_panel": { "default_path": "sidepanel.html" },
-  "action": { "default_title": "Draft review replies" }
+  "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "action": {
+    "default_title": "Laluna Assistant",
+    "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png" }
+  }
 }

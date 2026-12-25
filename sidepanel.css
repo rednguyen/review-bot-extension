@@ -10,6 +10,7 @@
 body { margin: 0; padding: 12px; }
 header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
 h1 { font-size: 16px; margin: 0; color: var(--blue); }
+.brand { display: flex; align-items: center; gap: 8px; }
 button {
   font: inherit; border: 1px solid var(--blue-light); color: var(--blue-light); background: #fff;
   border-radius: 6px; padding: 6px 10px; cursor: pointer;
@@ -45,3 +46,22 @@ li textarea { width: 100%; box-sizing: border-box; min-height: 140px; resize: ve
 .row .hint { margin-left: auto; }
 .err { color: #c00; font-size: 12px; }
 li.answered { opacity: 0.5; }
+.todo { background: #fff8e1; border: 1px solid #f5c242; border-radius: 8px; padding: 8px 10px; margin: 8px 0; }
+.todo ul { list-style: disc; display: block; padding-left: 18px; margin: 4px 0 0; }
+.todo li { border: 0; padding: 0; margin: 2px 0; }
+#msgResult { border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+#msgDraft { width: 100%; box-sizing: border-box; min-height: 220px; resize: vertical; margin-top: 6px; }
+.steer { display: grid; gap: 3px; color: var(--muted); margin-top: 8px; }
+#msgSteer { width: 100%; box-sizing: border-box; resize: vertical; }
+.train { display: flex; gap: 8px; margin-top: 10px; }
+.train input { flex: 1; min-width: 0; }
+#trainBot { border-color: #008234; color: #008234; }
+.status { white-space: pre-wrap; }
+#notOnPage .row { flex-wrap: wrap; }
+#goToLinks { display: contents; }
+#msgResult .meta { margin-left: 0; }
+#msgResult .top { flex-wrap: wrap; }
+button.clear { margin-left: auto; border-color: #c00; color: #c00; padding: 3px 8px; font-size: 12px; }
+button.clear:hover:not(:disabled) { background: #fff0f0; }
+.steerBox { display: flex; gap: 8px; align-items: flex-end; margin-top: 8px; }
+.steerBox .steer { flex: 1; margin-top: 0; }

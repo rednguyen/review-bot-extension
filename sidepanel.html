@@ -2,12 +2,12 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Review Reply Drafter</title>
+    <title>Laluna Assistant</title>
     <link rel="stylesheet" href="sidepanel.css" />
   </head>
   <body>
     <header>
-      <h1 id="siteName">Review replies</h1>
+      <div class="brand"><img src="icons/icon32.png" alt="" width="22" height="22" /><h1 id="siteName">Laluna Assistant</h1></div>
       <button id="settingsToggle" class="link">Settings</button>
     </header>
 
@@ -30,6 +30,10 @@
       <label>Sign-off <textarea id="signature" rows="3"></textarea></label>
       <label>Look back (months) <input id="months" type="number" min="1" max="12" /></label>
       <label>Google business name (only its reviews are drafted) <input id="googleBusiness" type="text" /></label>
+      <label>Supabase URL, for Train Bot (e.g. https://abcd1234.supabase.co) <input id="supabaseUrl" type="url" autocomplete="off" /></label>
+      <label>Supabase publishable key <input id="supabaseKey" type="password" autocomplete="off" placeholder="sb_publishable_…" /></label>
+      <p id="supabaseKeyState" class="hint"></p>
+      <label>Hotel guideline, for guest messages (check-in/out, airport transfers and prices, breakfast, spa, tours, policies…) <textarea id="guideline" rows="10" placeholder="Check-in from 14:00, check-out until 12:00.&#10;Airport pick-up from Da Nang: …"></textarea></label>
       <label>Manager PIN <input id="pinNew" type="password" inputmode="numeric" autocomplete="off" /></label>
       <label>Repeat PIN <input id="pinRepeat" type="password" inputmode="numeric" autocomplete="off" /></label>
       <p id="pinState" class="hint"></p>
@@ -46,23 +50,56 @@
     </section>
 
     <section id="notOnPage" class="notice" hidden>
-      <strong>Open a reviews page first.</strong>
-      <p>Booking.com: in the extranet, go to Guest Reviews → Guest Reviews.<br />Google: open Business Profile Manager → Reviews.<br />Agoda: in the Partner Portal, go to Guest reviews.<br />Tripadvisor: in Tripadvisor for Business (Management Center), open Reviews.</p>
+      <strong>Open a reviews or guest messages page first.</strong>
+      <p>Booking.com: in the extranet, go to Guest Reviews → Guest Reviews.<br />Google: open Business Profile Manager → Reviews.<br />Agoda: in the Partner Portal, go to Guest reviews.<br />Tripadvisor: in Tripadvisor for Business (Management Center), open Reviews.<br />Expedia: in Partner Central, go to Guest relations → Post-stay review.<br />Guest messages: open Messages in the Booking.com extranet, Guest messages (the inbox) in the Agoda Partner Portal, or Guest relations → Messages in Expedia Partner Central.</p>
       <div class="row">
-        <button id="goToReviews" hidden>Go to Guest Reviews</button>
+        <span id="goToLinks"></span>
         <button id="goToGoogle">Go to Google reviews</button>
       </div>
     </section>
 
-    <section id="actions">
-      <button id="scan" class="primary">Find &amp; draft</button>
-      <button id="fill">Fill this page</button>
+    <section id="inbox" hidden>
+      <button id="draftMessage" class="primary wide">Draft reply</button>
+      <p class="hint">Drafts a reply to the conversation open on the page, from your hotel guideline.</p>
     </section>
-    <button id="nextDrafts" class="wide">Next page with drafts →</button>
+
+    <div id="reviewsUi">
+      <section id="actions">
+        <button id="scan" class="primary">Find &amp; draft</button>
+        <button id="fill">Fill this page</button>
+      </section>
+      <button id="nextDrafts" class="wide">Next page with drafts →</button>
+    </div>
     <p id="status" class="status"></p>
 
-    <ul id="list"></ul>
-    <p id="empty" class="hint" hidden>No unanswered reviews with text in this period.</p>
+    <section id="msgResult" hidden>
+      <div class="top"><span class="who" id="msgGuest"></span><span class="meta" id="msgMeta"></span><button id="clearMessage" class="clear" title="Remove this draft, its to-do list and the note from the panel. The reply box on the page is not changed.">✕ Clear draft</button></div>
+      <div class="steerBox">
+        <label class="steer">Not right? Say what the reply should say, then Redraft (optional)
+          <textarea id="msgSteer" rows="2" placeholder="e.g. shorter; say the pick-up costs 400,000 VND; offer late check-out until 14:00"></textarea>
+        </label>
+        <button id="redraftMessage">Redraft</button>
+      </div>
+      <div id="todoBox" class="todo" hidden>
+        <strong>To do before sending</strong>
+        <ul id="todo"></ul>
+      </div>
+      <textarea id="msgDraft" rows="14"></textarea>
+      <div class="row">
+        <button id="fillMessage" class="primary">Fill reply box</button>
+        <span id="msgCount" class="hint"></span>
+      </div>
+      <div class="train">
+        <button id="trainBot" title="Save this question and reply so future drafts answer the same way">Train Bot</button>
+        <input id="trainerName" type="text" placeholder="Your name (optional)" maxlength="100" />
+      </div>
+      <p class="hint">Train Bot: if this reply is a good answer, press it after any edits. Every computer's drafts will then answer similar questions the same way. Personal details are removed first.</p>
+    </section>
+
+    <div id="reviewsList">
+      <ul id="list"></ul>
+      <p id="empty" class="hint" hidden>No unanswered reviews with text in this period.</p>
+    </div>
 
     <script type="module" src="sidepanel.js"></script>
   </body>

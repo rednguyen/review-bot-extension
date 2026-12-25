@@ -1,19 +1,20 @@
-# Review Reply Drafter (Chrome extension)
+# Laluna Assistant (Chrome extension)
 
 Drafts replies to unanswered guest reviews with DeepSeek. You read and edit each draft, then press
-**Send** (Booking.com), **Post reply** (Google), **Submit reply** (Agoda) or **Submit** (Tripadvisor)
-on the site yourself:
+**Send** (Booking.com), **Post reply** (Google), **Submit reply** (Agoda) or **Submit** (Tripadvisor,
+Expedia) on the site yourself:
 the extension never sends anything.
 
 Supported: **Booking.com extranet** (Guest Reviews page), **Google Business Profile Manager**
-(business.google.com/reviews), **Agoda Partner Portal** (Guest reviews) and **Tripadvisor for
-Business** (Reviews).
+(business.google.com/reviews), **Agoda Partner Portal** (Guest reviews), **Tripadvisor for
+Business** (Reviews) and **Expedia Partner Central** (Post-stay review). Guest messages: Booking.com,
+Agoda and Expedia.
 
 ## Install (once)
 
 1. Chrome → `chrome://extensions` → turn on **Developer mode** (top right).
 2. **Load unpacked** → pick this folder (`review-bot-extension`).
-3. Pin it: puzzle-piece icon → pin **Review Reply Drafter**.
+3. Pin it: puzzle-piece icon → pin **Laluna Assistant**.
 4. Click the icon → the side panel opens → **Settings** → paste your DeepSeek API key
    (from platform.deepseek.com → API keys), choose a **manager PIN** (4+ digits) → **Save & lock**.
 
@@ -98,6 +99,86 @@ reviews tab.
 5. Greeting: Tripadvisor shows usernames, not names. A plain username stays as written
    ("Dear happytraveller,"); one with digits in it ("Explorer12345678") becomes "Dear Guest,".
 
+## Use: Expedia
+
+1. In Expedia Partner Central open **Guest relations → Post-stay review**
+   (apps.expediapartnercentral.com/supply/reviews/post-stay-reviews). Keep the **Need response**
+   filter on: it lists the reviews Expedia wants answered. On other Partner Central pages the panel
+   offers **Go to Expedia Reviews** and **Go to Expedia Messages**.
+2. **Find & draft** reads the unanswered reviews (those with a **Respond** button) from the look-back
+   period, loading more as it scrolls, and drafts a reply to each. The list shows the site the review
+   came from (Expedia, Hotels…).
+3. Expedia answers one review at a time in a **Respond** sheet, so the button is **Fill draft**: it
+   opens the next drafted review's sheet, puts the hotel name from Settings in **Your name** (if
+   empty) and fills **Leave your comments**. Tick **I have not
+   included any of the traveler's personal information** yourself (the extension never ticks it),
+   check the text and press **Submit**. Then **Fill draft** again.
+4. **No names:** Expedia rejects replies that include the traveller's name or initials. Expedia
+   replies therefore always open with "Dear Valued Guest," (from the Settings greeting), DeepSeek is
+   not given the guest's name and is told not to name anyone travelling with them, nor to invite
+   the guest to book direct.
+
+## Use: guest messages (Booking.com, Agoda and Expedia)
+
+1. Booking.com: in the extranet open **Messages** (the inbox; "Unanswered messages" in the sort
+   list shows the ones waiting). Agoda: in the Partner Portal click the messages icon at the top
+   (**Guest messages**, …/app/hermes/inbox/…; the **Unread** filter shows new ones). Expedia: in
+   Partner Central open **Guest relations → Messages**. Click a guest's conversation.
+2. In the panel (it shows **Booking.com messages**, **Agoda messages** or **Expedia messages**) press **Draft reply**. It
+   reads the open conversation (the latest 15 messages; the hotel's long automatic letters cut
+   short; Agoda's notices and the guest's special requests marked as such), the booking details
+   beside it (name, country, dates, room, guests, status, preferred language; not the price, the
+   booking or property ID) and the **hotel guideline** from Settings, and asks DeepSeek for a reply.
+3. The draft appears in the panel (not on the page yet), with a **To do before sending** list: what staff must actually do first, e.g. "Update airport pick-up:
+   Dec 30, VN175, arrives 17:40". The reply is written as it should read once that is done.
+4. Check or edit the draft in the panel, then press **Fill reply box**: it puts the text in the
+   page's reply box, only if the box is empty (or still holds the panel's previous draft,
+   unchanged), and refuses if a different conversation is open.
+5. Do the to-do items, check the text, press **Send** on the page. The extension never sends.
+6. **Redraft** writes a new draft in the panel; press **Fill reply box** again to use it. To steer
+   it, type a short note in the box above the draft (**Not right? Say what the reply should say**) first ("shorter", "say the pick-up costs
+   400,000 VND", "offer late check-out until 14:00"). DeepSeek gets the note and its previous draft;
+   the note counts as the hotel's decision, so it can add facts or offers not in the guideline.
+   The note is cleared when you draft for a different guest.
+7. **✕ Clear draft** (top right of the draft) removes the draft, its to-do list and the note from the panel (the page's reply box
+   is not touched).
+8. Expedia: after **Fill reply box**, Expedia's **Send** button turns on a few seconds later, or as
+   soon as you click in the message box. Some conversations can't be answered at all, for example
+   bookings made on partner sites ("This reservation was made on a site that does not support
+   messaging") or cancelled bookings; the extension then says so instead of drafting.
+
+Rules DeepSeek follows (`prompt.js`): answer the guest's latest messages in their language; facts
+about the hotel only from the guideline or what the hotel already wrote in the conversation,
+otherwise "the team will check" plus a to-do; never promise refunds, free upgrades, discounts or
+free cancellation; no links, emails or phone numbers unless they are in the guideline.
+
+### Train Bot
+
+When a reply is a good answer (after any edits in the panel), press **Train Bot**, optionally
+with your name in the box beside it. DeepSeek first rewrites the guest's question and the reply
+as a general example with no personal details (names, booking and flight numbers, the guest's
+dates and times become [name], [flight], [date], [time]…), then it is saved to the Supabase
+table `message_examples`. It counts at once: every later **Draft reply**, on every computer,
+gets the newest 200 active examples and answers similar questions the same way. Where an example
+and the guideline disagree, the guideline wins; between two examples, the newer one wins.
+
+Set-up (once):
+
+1. In the Zalo bot's Supabase project: **SQL Editor → New query**, paste
+   [supabase/message-examples.sql](supabase/message-examples.sql), **Run**. It creates the table
+   and lets the publishable key only add examples and read active ones. Its last query lists
+   any other table the publishable key could reach; it should return no rows.
+2. **Project Settings → API Keys**: copy the project URL and the **publishable** key (never the
+   secret key) into the extension's Settings (Supabase URL / Supabase publishable key) on each
+   computer, then **Save & lock**.
+
+To fix a bad example: Supabase **Table Editor → message_examples**, edit the text or untick
+`active` (the bot then ignores it). The extension cannot change or delete examples.
+
+**The hotel guideline** is a text box in Settings (behind the PIN): check-in/out times, airport
+transfers and prices, breakfast, spa, tours, policies. Without it, drafts can't answer questions
+about the hotel. It is stored per computer, like the other settings.
+
 Each site keeps its own list of drafts; the panel shows the list of the site you're on.
 
 ## How replies are written
@@ -105,7 +186,7 @@ Each site keeps its own list of drafts; the panel shows the list of the site you
 `prompt.js`: warm and personal, thanks staff the guest names,
 apologises for each problem mentioned (no excuses, no promised refunds or changes), no contact
 details or links, 50–120 words, in the language Booking.com asks for (Google: the language the
-guest wrote in; Agoda and Tripadvisor too). The
+guest wrote in; Agoda, Tripadvisor and Expedia too). The
 greeting and sign-off from Settings are added around DeepSeek's text, as written:
 
     Dear Anna,
@@ -115,20 +196,26 @@ greeting and sign-off from Settings are added around DeepSeek's text, as written
     Best regards
 
 The greeting's `{name}` is the guest's first name with a capital letter ("John Smith" → "John";
-no name → "Guest"; Tripadvisor: see above). Both stay as written in every language.
+no name → "Guest"; Tripadvisor: see above; Expedia reviews: always "Valued Guest"). Both stay as written in every language.
 
 ## Files
 
 | File | What it does |
 | --- | --- |
-| `manifest.json` | Chrome Manifest V3; access to admin.booking.com, business.google.com, portal.agoda.com, www.tripadvisor.com and api.deepseek.com only |
+| `manifest.json` | Chrome Manifest V3; access to admin.booking.com, business.google.com, portal.agoda.com, www.tripadvisor.com, apps.expediapartnercentral.com, api.deepseek.com and *.supabase.co only |
 | `background.js` | Opens the side panel when the icon is clicked |
 | `sidepanel.html/css/js` | The panel: settings, Find & draft, the draft list, Fill this page |
 | `prompt.js` | The DeepSeek prompt and API call |
 | `content-booking.js` | Injected into the Booking.com reviews page: reads review cards, walks the pages, fills reply boxes |
 | `content-google.js` | The same for Google Business Profile Manager's reviews page |
 | `content-agoda.js` | The same for Agoda Partner Portal's Guest reviews page (one pop-up at a time) |
+| `content-booking-inbox.js` | Injected into the Booking.com Messages page: reads the open conversation and booking details, fills the reply box |
+| `examples.js` | Train Bot: reads and adds examples in Supabase (`message_examples`) |
+| `supabase/message-examples.sql` | One-time Supabase set-up for Train Bot |
+| `content-agoda-inbox.js` | The same for the Agoda Partner Portal's Guest messages page |
 | `content-tripadvisor.js` | The same for Tripadvisor's owner Reviews page (one review open at a time) |
+| `content-expedia.js` | The same for Expedia Partner Central's Post-stay review page (one Respond sheet at a time) |
+| `content-expedia-inbox.js` | The same for Expedia Partner Central's Messages (an open conversation) |
 
 ## Notes
 
@@ -145,5 +232,20 @@ no name → "Guest"; Tripadvisor: see above). Both stay as written in every lang
   review cards by their "N of 5 bubbles" icon and date, and uses the labels **Review from**,
   **Response published**, **Submit**, **Next page** and the page-number buttons. If Tripadvisor
   changes the page, it needs updating.
+- Booking.com's Messages page has `data-test-id` markers (`message-item-container`,
+  `message-item-content`, `chat-form-textarea`…); the hotel's own messages carry the class
+  `message__container--partner`. If Booking.com changes them, `content-booking-inbox.js` needs updating.
+- Agoda's Guest messages page has `data-testid` markers (`inbox-message-cards-container`,
+  `iris-chat-message`, `booking-details-…`, `inbox-conversation-send-message-text-area`) but no
+  sender marker: the hotel's bubbles are told apart by sitting on the right, the guest's on the
+  left. If Agoda changes the layout, `content-agoda-inbox.js` needs updating.
+- Expedia's reviews page marks each review as `role="article"` with the guest's name, and the reply
+  sheet as `role="dialog"` named **Respond** (comment box labelled **Leave your comments**). Its
+  Messages page marks the guest's messages `message received` and the hotel's `message sent` /
+  `template-sent`, with the reservation in `.booking-details`. If Expedia changes these,
+  `content-expedia.js` or `content-expedia-inbox.js` needs updating.
+- Guest messages (the conversation, guest name, dates, room), the hotel guideline and the Train Bot
+  examples are sent to DeepSeek to write the draft. Examples are stored in Supabase without
+  personal details.
 - Review text (guest name, country, scores, comments) is sent to DeepSeek to write the draft.
 - Booking.com has its own free **Generate Review** button beside each reply box.
