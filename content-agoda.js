@@ -20,6 +20,24 @@
   const progress = (message) => chrome.runtime.sendMessage({ type: "progress", message }).catch(() => {});
   const text = (el) => (el ? el.innerText.trim() : "");
   const visible = (el) => !!el && el.offsetParent !== null;
+  // The portal can be in English or Vietnamese (/en-us/ or /vi-vn/ in the address), so the words
+  // the extension looks for are listed in both. Accents are compared in one Unicode form.
+  const LABELS = {
+    Reply: ["Reply", "Câu trả lời"],
+    "Without replies": ["Without replies", "Không có câu trả lời"],
+    "Discard changes": ["Discard changes", "Bỏ qua thay đổi"],
+  };
+  const norm = (s) => (s || "").normalize("NFC").trim().toLowerCase();
+  const says = (el, label) => !!el && (LABELS[label] || [label]).map(norm).includes(norm(el.textContent));
+  // "Reviewed Jul 19, 2026" or "Đã nhận xét vào 19 tháng 7, 2026".
+  function reviewedDate(dialog) {
+    const t = dialog.innerText.normalize("NFC");
+    const en = t.match(/Reviewed ([A-Z][a-z]+ \d{1,2}, \d{4})/)?.[1];
+    if (en) return { date: en, time: Date.parse(en) || 0 };
+    const vi = t.match(/Đã nhận xét vào (\d{1,2}) tháng (\d{1,2}),? (\d{4})/);
+    if (vi) return { date: vi[0].replace("Đã nhận xét vào ", ""), time: new Date(+vi[3], +vi[2] - 1, +vi[1]).getTime() };
+    return { date: "", time: 0 };
+  }
 
   const cards = () => [...document.querySelectorAll("[data-testid=review-card]")];
   const cardId = (card) => text(card.querySelector("[data-testid=booking-id]"));
@@ -30,7 +48,7 @@
   // in this tab are also remembered.
   const submitted = new Set();
   const isUnanswered = (card) =>
-    text(actionLink(card)) === "Reply" && !card.querySelector("[data-testid=review-reply]:not(textarea)") && !submitted.has(cardId(card));
+    says(actionLink(card), "Reply") && !card.querySelector("[data-testid=review-reply]:not(textarea)") && !submitted.has(cardId(card));
 
   // Remember a review as answered when "Submit reply" is pressed in its pop-up.
   document.addEventListener(
@@ -61,12 +79,12 @@
     if (!dialog) return;
     [...dialog.querySelectorAll("[aria-label=close]")].find(visible)?.click();
     await sleep(300);
-    [...document.querySelectorAll("button")].find((b) => visible(b) && b.textContent.trim() === "Discard changes")?.click();
+    [...document.querySelectorAll("button")].find((b) => visible(b) && says(b, "Discard changes"))?.click();
     await waitFor(() => !openDialog(), 5000);
   }
 
   function readDialog(dialog, card) {
-    const reviewed = dialog.innerText.match(/Reviewed ([A-Z][a-z]+ \d{1,2}, \d{4})/)?.[1] || "";
+    const reviewed = reviewedDate(dialog);
     const scores = [...dialog.querySelectorAll("[data-testid$=-title][data-testid^=review-score-accordion-progress-score-]")].map((t) => {
       const score = dialog.querySelector(`[data-testid="${t.dataset.testid.replace(/-title$/, "-score")}"]`);
       return `${text(t)} ${text(score)}`;
@@ -78,8 +96,8 @@
       country: text(card.querySelector("[data-testid=reviewer-country-name]")),
       score: text(card.querySelector("[data-testid=review-score]")),
       scale: 10,
-      date: reviewed,
-      time: Date.parse(reviewed) || 0,
+      date: reviewed.date,
+      time: reviewed.time,
       title: text(dialog.querySelector("[data-testid=review-title]")),
       liked: text(dialog.querySelector("[data-testid=review-text]")),
       disliked: "",
@@ -96,14 +114,14 @@
   }
   async function showUnansweredOnly() {
     const chips = [...document.querySelectorAll("button")].filter((b) => !b.closest("[data-testid=review-card]"));
-    if (chips.some((b) => b.textContent.trim() === "Without replies")) return; // already on
+    if (chips.some((b) => says(b, "Without replies"))) return; // already on
     const chip =
       document.querySelector("[data-element-name=ycs-review-reply-advanced-filter-chip]") ||
-      chips.find((b) => b.textContent.trim() === "Reply");
+      chips.find((b) => says(b, "Reply"));
     if (!chip) return;
     (chip.matches("button") ? chip : chip.querySelector("button") || chip).click();
     const option = await waitFor(
-      () => [...document.querySelectorAll("li, [role=option], [role=menuitem]")].find((o) => visible(o) && o.textContent.trim() === "Without replies"),
+      () => [...document.querySelectorAll("li, [role=option], [role=menuitem]")].find((o) => visible(o) && says(o, "Without replies")),
       4000,
     );
     if (!option) return;

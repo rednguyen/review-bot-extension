@@ -12,6 +12,8 @@
   const textBox = () => document.querySelector('textarea[name="Message composer"]');
   const cut = (text, max) => (text.length > max ? `${text.slice(0, max)} […]` : text);
   const hasWords = (text) => /[\p{L}\p{N}]/u.test(text);
+  // Partner Central can be in English or Vietnamese. In Vietnamese, dates are written day first (24/12/2026).
+  const vietnamese = () => /^vi\b/i.test(document.documentElement.lang || "");
 
   // Reservation number: "#2541193281" in the Reservation details panel.
   const reservation = () => document.querySelector(".booking-details .click-to-copy .display")?.textContent.replace(/[^\d]/g, "") || "";
@@ -22,12 +24,12 @@
     const info = [];
     for (const cell of document.querySelectorAll(".booking-details > *")) {
       const parts = cell.innerText.split("\n").map((l) => l.trim()).filter(Boolean);
-      const t = parts.join(", ");
-      if (!t || /^Reservation details/.test(t)) continue;
+      const t = parts.join(", ").normalize("NFC");
+      if (!t || /^(Reservation details|Chi tiết đặt phòng)/.test(t)) continue;
       if (cell.querySelector(".click-to-copy")) info.push(["Booked through", parts[0]]);
-      else if (/\d{1,2}\/\d{1,2}\/\d{4}/.test(t)) info.push(["Stay (month/day/year)", t]);
-      else if (/\badults?\b|\bchild/i.test(t)) info.push(["Guests", t]);
-      else if (/\b[A-Z]{3} [\d,]+\.\d{2}\b|\bcollect\b/i.test(t)) continue; // price
+      else if (/\d{1,2}\/\d{1,2}\/\d{4}/.test(t)) info.push([vietnamese() ? "Stay (day/month/year)" : "Stay (month/day/year)", t]);
+      else if (/\badults?\b|\bchild|người lớn|trẻ em/i.test(t)) info.push(["Guests", t]);
+      else if (/\b[A-Z]{3} [\d.,]+[.,]\d{2}\b|\bcollect\b/i.test(t)) continue; // price
       else info.push(["Room", t]);
     }
     return info;
@@ -50,7 +52,7 @@
       for (const a of attachments) text = text.replace(a.innerText, "");
       text = text.trim();
       const attached = attachments.length;
-      if (template) text = text.replace(/^Scheduled template\s*/i, "");
+      if (template) text = text.normalize("NFC").replace(/^(Scheduled template|Tin nhắn gửi theo lịch)\s*/i, "");
       if (attached) text = [text, "(attachment)"].filter(Boolean).join("\n");
       if (!hasWords(text)) continue; // e.g. a special request of just "."
       if (request) text = `(Special request from the booking) ${text}`;
@@ -67,7 +69,7 @@
   // Expedia disables the box when it can't be answered, and says why in the box: "This reservation
   // was made on a site that does not support messaging" (partner sites), or for a cancelled booking.
   function cannotReply(box) {
-    const why = box.placeholder && !/^Type your message/i.test(box.placeholder) ? ` It says: “${box.placeholder.trim()}”` : "";
+    const why = box.placeholder && !/^(Type your message|Nhập tin nhắn)/i.test(box.placeholder.normalize("NFC")) ? ` It says: “${box.placeholder.trim()}”` : "";
     return `Expedia doesn't allow replies in this conversation.${why}`;
   }
 
@@ -82,7 +84,7 @@
       platform: "Expedia",
       ref: reservation(),
       guest,
-      info: [["Guest name", guest], ...reservationInfo()].filter(([, v]) => v),
+      info: [["Guest name", guest], ...reservationInfo(), vietnamese() ? ["Message dates", "day/month"] : []].filter(([, v]) => v),
       messages,
       lastFrom: messages.at(-1).from,
     };

@@ -18,14 +18,30 @@
     return null;
   }
   const text = (el) => (el ? el.innerText.replace(/\s+\n/g, "\n").trim() : "");
-  const buttonByText = (root, label) =>
-    [...root.querySelectorAll("button")].find((b) => b.textContent.trim() === label);
+  // The extranet can be in English or Vietnamese. Vietnamese accents can come in two Unicode forms
+  // ("Huỷ" written as one character or as "u" + a mark), so labels are compared normalised.
+  const LABELS = {
+    Reply: ["Reply", "Trả lời"],
+    Cancel: ["Cancel", "Huỷ bỏ", "Hủy bỏ", "Huỷ", "Hủy"],
+  };
+  const norm = (s) => s.normalize("NFC").trim().toLowerCase();
+  const buttonByText = (root, label) => {
+    const want = (LABELS[label] || [label]).map(norm);
+    return [...root.querySelectorAll("button")].find((b) => want.includes(norm(b.textContent)));
+  };
+  // "Dec 24, 2026" (English) or "24 tháng 12 2026" (Vietnamese).
+  function parseDate(s) {
+    const vi = s.normalize("NFC").match(/(\d{1,2})\s+tháng\s+(\d{1,2}),?\s+(\d{4})/);
+    if (vi) return new Date(Number(vi[3]), Number(vi[2]) - 1, Number(vi[1])).getTime();
+    return Date.parse(s) || 0;
+  }
   const progress = (message) => chrome.runtime.sendMessage({ type: "progress", message }).catch(() => {});
 
   const cards = () => [...document.querySelectorAll(CARD)];
   const cardId = (card) => card.querySelector(".gr-review-card__reservation-link")?.textContent.trim() || "";
   const firstId = () => (cards()[0] ? cardId(cards()[0]) : "");
-  const pagerText = () => (document.body.innerText.match(/\d+\s*-\s*\d+ of [\d,]+ items/) || [""])[0];
+  // "1 - 10 of 2,976 items" (English) or "1-10/2976 hạng mục" (Vietnamese).
+  const pagerText = () => (document.body.innerText.normalize("NFC").match(/\d+\s*-\s*\d+(?: of [\d,.]+ items|\s*\/\s*[\d,.]+ hạng mục)/) || [""])[0];
 
   function readCard(card) {
     const nameCountry = text(card.querySelector("[data-test-id=review-guest-name]"));
@@ -41,7 +57,7 @@
       country: comma > 0 ? nameCountry.slice(comma + 1).trim().toUpperCase() : "",
       score: text(card.querySelector(".bui-review-score__badge")),
       date: dateText,
-      time: Date.parse(dateText) || 0,
+      time: parseDate(dateText),
       title: text(card.querySelector("[data-test-id=review-title]")),
       liked: text(card.querySelector("[data-test-id=positive-text] .gr-review-card__comment-text")),
       disliked: text(card.querySelector("[data-test-id=negative-text] .gr-review-card__comment-text")),
@@ -59,7 +75,8 @@
     return waitFor(() => card.querySelector("textarea"), 5000);
   }
 
-  // The reply box's placeholder names the language Booking.com wants: "Reply in the guest's language (Italian)".
+  // The reply box's placeholder names the language Booking.com wants: "Reply in the guest's language (Italian)",
+  // or in Vietnamese "Vui lòng trả lời bằng ngôn ngữ của khách này (Tiếng Anh)".
   async function replyLanguage(card) {
     const wasOpen = !!card.querySelector("textarea");
     const box = await openReply(card);
@@ -93,7 +110,9 @@
     }
     for (const select of document.querySelectorAll("select")) {
       const options = [...select.options];
-      const want = options.find((o) => /newest first/i.test(o.text)) || options.find((o) => /^10 items$/i.test(o.text.trim()));
+      const want =
+        options.find((o) => /newest first|mới nhất/i.test(o.text.normalize("NFC"))) ||
+        options.find((o) => /^10 (items|hạng mục)$/i.test(o.text.normalize("NFC").trim()));
       if (want && select.value !== want.value) {
         const b = { first: firstId(), pager: pagerText() };
         select.value = want.value;
@@ -112,7 +131,7 @@
       !e.disabled &&
       e.getAttribute("aria-disabled") !== "true" &&
       !/disabled/.test(`${e.className} ${e.parentElement?.className || ""}`);
-    const byLabel = all.find((e) => /next/i.test(e.getAttribute("aria-label") || e.title || "") && usable(e));
+    const byLabel = all.find((e) => /next|trang sau/i.test((e.getAttribute("aria-label") || e.title || "").normalize("NFC")) && usable(e));
     if (byLabel) return byLabel;
     const numbers = all.filter((e) => /^\d+$/.test(e.textContent.trim()));
     const current = numbers.find(

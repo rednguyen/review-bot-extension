@@ -18,6 +18,21 @@
     "Total guests:",
   ];
   const isLabel = (line) => LABELS.includes(line) || /^\d+ rooms?:$/.test(line);
+  // On the Vietnamese extranet (lang=vi) the labels are in Vietnamese: read them under their English names.
+  const VIETNAMESE = {
+    "Tên khách:": "Guest name:",
+    "Số đặt phòng tham chiếu:": "Booking reference number:",
+    "Ngày đến:": "Arrival:",
+    "Ngày đi:": "Departure:",
+    "Tổng giá:": "Total price:",
+    "Ngôn ngữ ưu tiên:": "Preferred language:",
+    "Tổng số khách:": "Total guests:",
+  };
+  const english = (line) => {
+    const l = line.normalize("NFC");
+    const rooms = l.match(/^(\d+) phòng:$/);
+    return VIETNAMESE[l] || (rooms ? `${rooms[1]} room${rooms[1] === "1" ? "" : "s"}:` : line);
+  };
 
   const textBox = () => document.querySelector("textarea[data-test-id=chat-form-textarea]");
   const lines = (el) => el.innerText.split("\n").map((l) => l.trim()).filter(Boolean);
@@ -26,15 +41,20 @@
   // The booking box beside the conversation: "Guest name:", "Arrival:" … each followed by its value.
   function bookingDetails() {
     const box = [...document.querySelectorAll("aside, section, div")]
-      .filter((e) => /Guest name:/.test(e.innerText) && /Booking reference number:/.test(e.innerText) && e.innerText.length < 3000)
+      .filter(
+        (e) =>
+          /Guest name:|Tên khách:/.test(e.innerText.normalize("NFC")) &&
+          /Booking reference number:|Số đặt phòng tham chiếu:/.test(e.innerText.normalize("NFC")) &&
+          e.innerText.length < 3000,
+      )
       .pop(); // the innermost one
     const details = {};
     if (!box) return details;
-    const all = lines(box);
+    const all = lines(box).map(english);
     for (let i = 0; i < all.length; i++) {
       if (!isLabel(all[i])) continue;
       const value = [];
-      for (let j = i + 1; j < all.length && !isLabel(all[j]) && !/^View full/i.test(all[j]); j++) value.push(all[j]);
+      for (let j = i + 1; j < all.length && !isLabel(all[j]) && !/^(View full|Xem đầy đủ)/i.test(all[j].normalize("NFC")); j++) value.push(all[j]);
       details[all[i].replace(/:$/, "")] = value.join(" ");
     }
     return details;
@@ -47,6 +67,7 @@
     for (const el of document.querySelectorAll("[data-test-id=message-date-group-badge], [data-test-id=message-item-container]")) {
       if (el.dataset.testId === "message-date-group-badge") {
         day = el.innerText.trim();
+        day = { "Hôm nay": "Today", "Hôm qua": "Yesterday" }[day.normalize("NFC")] || day;
         continue;
       }
       const fromHotel = el.classList.contains("message__container--partner");
@@ -58,7 +79,7 @@
       if (!text) continue;
       out.push({
         from: fromHotel ? "hotel" : "guest",
-        automatic: /sent automatically/i.test(meta),
+        automatic: /sent automatically|được gửi tự động/i.test(meta.normalize("NFC")),
         when: [day, time].filter(Boolean).join(" "),
         text: cut(text, fromHotel ? MAX_HOTEL_CHARS : MAX_GUEST_CHARS),
       });

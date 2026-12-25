@@ -34,6 +34,13 @@ Agoda and Expedia.
 After changing the code: `chrome://extensions` → the extension's reload button, then reload the
 reviews tab.
 
+## English or Vietnamese pages
+
+Every page works whether the site shows it in English or in Vietnamese (a Vietnamese Chrome often
+gets Vietnamese pages). Nothing to set: the extension recognises both. Tripadvisor's Vietnamese site
+is a separate address, tripadvisor.com.vn, with its own sign-in; it works there too. The side panel
+itself stays in English, so a button it names (“press Submit”) may read “Gửi” on the page.
+
 ## Use: Booking.com
 
 1. In the extranet go to **Guest Reviews → Guest Reviews**. On any other page the panel says so

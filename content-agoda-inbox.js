@@ -12,6 +12,25 @@
   // Booking details passed on to DeepSeek; the booking and property IDs and the booking date are left out.
   const DETAILS = ["Guest name", "Guest's country of residence", "Booking status", "Check-in date", "Check-out date", "Room type & benefits", "Length of stay", "Adults", "Children"];
 
+  // On the Vietnamese portal (/vi-vn/) the labels are in Vietnamese: read them under their English names.
+  const VIETNAMESE = {
+    "Tên người đặt": "Booker name",
+    "Tên khách": "Guest name",
+    "Quốc gia cư trú của khách": "Guest's country of residence",
+    "Mã đơn đặt phòng": "Booking ID",
+    "Trạng thái đơn đặt phòng": "Booking status",
+    "Ngày nhận phòng": "Check-in date",
+    "Ngày trả phòng": "Check-out date",
+    "Ngày đặt phòng": "Booking date",
+    "Mã số khách sạn": "Property ID",
+    "Tên cơ sở lưu trú": "Property name",
+    "Loại phòng và quyền lợi": "Room type & benefits",
+    "Thời gian lưu trú": "Length of stay",
+    "Người lớn": "Adults",
+    "Trẻ em": "Children",
+  };
+  const englishLabel = (label) => VIETNAMESE[label.normalize("NFC")] || label;
+
   const textBox = () => document.querySelector("textarea[data-testid=inbox-conversation-send-message-text-area]");
   const cut = (text, max) => (text.length > max ? `${text.slice(0, max)} […]` : text);
 
@@ -20,7 +39,7 @@
     const cells = [...document.querySelectorAll('[data-testid^="booking-details-"]')].filter((e) => e.dataset.testid !== "booking-details-section");
     const details = {};
     for (let i = 0; i + 1 < cells.length; i += 2) {
-      const label = cells[i].innerText.trim();
+      const label = englishLabel(cells[i].innerText.trim());
       if (label) details[label] = cells[i + 1].innerText.trim();
     }
     return details;

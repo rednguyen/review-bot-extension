@@ -86,6 +86,7 @@ async function tryUnlock() {
 }
 // ---------- which tab are we on ----------
 const EXPEDIA = "apps.expediapartnercentral.com";
+const TRIPADVISOR = new Set(["www.tripadvisor.com", "www.tripadvisor.com.vn"]); // English and Vietnamese
 // Guest messages pages: which one a URL is, or null.
 const INBOXES = {
   "booking-inbox": { name: "Booking.com messages", script: "content-booking-inbox.js" },
@@ -109,7 +110,7 @@ const siteOf = (url) => {
     if (u.hostname === "admin.booking.com" && u.pathname.endsWith("/manage/reviews.html")) return "booking";
     if (u.hostname === "business.google.com" && /\/reviews\b/.test(u.pathname)) return "google";
     if (u.hostname === "portal.agoda.com" && /\/app\/setting\/review\/\d+/.test(u.pathname)) return "agoda";
-    if (u.hostname === "www.tripadvisor.com" && u.pathname === "/reviews" && u.searchParams.get("locationId")) return "tripadvisor";
+    if (TRIPADVISOR.has(u.hostname) && u.pathname === "/reviews" && u.searchParams.get("locationId")) return "tripadvisor";
     if (u.hostname === EXPEDIA && u.pathname.startsWith("/supply/reviews/post-stay-reviews")) return "expedia";
   } catch {}
   return null;
@@ -128,10 +129,10 @@ const goToLinks = (url) => {
           ]
         : [];
     }
-    if (u.hostname === "www.tripadvisor.com") {
+    if (TRIPADVISOR.has(u.hostname)) {
       // Owner pages carry the property as ?locationId=… or …-d1234567-… in the path.
       const id = u.searchParams.get("locationId") || u.pathname.match(/-d(\d+)-/)?.[1];
-      return id ? [{ url: `https://www.tripadvisor.com/reviews?locationId=${id}&screen=allreviews`, label: "Go to Tripadvisor reviews" }] : [];
+      return id ? [{ url: `https://${u.hostname}/reviews?locationId=${id}&screen=allreviews`, label: "Go to Tripadvisor reviews" }] : [];
     }
     if (u.hostname === EXPEDIA) {
       // Partner Central pages carry the property as ?htid=… or ?propertyId=….

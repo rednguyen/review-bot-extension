@@ -18,8 +18,12 @@
   }
   const progress = (message) => chrome.runtime.sendMessage({ type: "progress", message }).catch(() => {});
   const buttons = (root) => [...root.querySelectorAll("button")];
-  const replyButton = (card) => buttons(card).find((b) => /Reply$/.test(b.textContent.trim()) && !/Post reply/.test(b.textContent));
-  const isAnswered = (card) => buttons(card).some((b) => b.textContent.trim() === "Edit");
+  // Google can show the page in English or Vietnamese (hl=vi, or a Vietnamese Google account), so
+  // each word the extension looks for is listed in both.
+  const nfc = (s) => (s || "").normalize("NFC").trim();
+  const replyButton = (card) =>
+    buttons(card).find((b) => /(Reply|Trả lời)$/.test(nfc(b.textContent)) && !/Post reply|Đăng trả lời/i.test(nfc(b.textContent)));
+  const isAnswered = (card) => buttons(card).some((b) => ["Edit", "Chỉnh sửa"].includes(nfc(b.textContent)));
 
   // A card is the largest ancestor of a [data-review-id] that holds only that one review.
   function cardOf(marker) {
@@ -30,8 +34,14 @@
   const cards = () => [...document.querySelectorAll("[data-review-id]")].map((m) => ({ id: m.getAttribute("data-review-id"), card: cardOf(m) }));
   const firstId = () => cards()[0]?.id || "";
 
-  // "20 hours ago", "a week ago", "3 months ago" → days.
+  // "20 hours ago", "a week ago", "3 months ago" → days. Vietnamese: "3 giờ trước", "1 tuần trước", "Hôm qua".
+  const VI_UNITS = { giây: 0, phút: 0, giờ: 0, ngày: 1, tuần: 7, tháng: 30, năm: 365 };
   function ageDays(text) {
+    const t = nfc(text.replace(/[\uE000-\uF8FF]/g, "")).toLowerCase(); // the line starts with the star icons
+    if (/^(hôm nay|vừa xong)$/.test(t)) return 0;
+    if (t === "hôm qua") return 1;
+    const vi = t.match(/^(\d+|một)\s+(giây|phút|giờ|ngày|tuần|tháng|năm)\s+trước$/);
+    if (vi) return (vi[1] === "một" ? 1 : Number(vi[1])) * VI_UNITS[vi[2]];
     const m = text.toLowerCase().match(/\b(a|an|\d+)\s+(second|minute|hour|day|week|month|year)s?\s+ago\b/);
     if (!m) return null;
     const n = m[1] === "a" || m[1] === "an" ? 1 : Number(m[1]);
@@ -52,12 +62,14 @@
     const lines = card.innerText.split("\n").map((l) => l.trim()).filter(Boolean);
     const dateText = lines.find((l) => ageDays(l) !== null) || "";
     const full = (card.querySelector("[jsname=QUIPvd]")?.textContent || card.querySelector("[jsname=an9Zef]")?.textContent || "")
-      .replace(/\s*More$/, "")
+      .replace(/\s*(More|Thêm)$/, "")
       .trim();
-    const noText = !full || /didn't write a review/i.test(card.innerText);
+    const noText = !full || /didn't write a review|không viết bài đánh giá/i.test(card.innerText.normalize("NFC"));
     let text = full;
     let original = "";
-    const translated = full.match(/^\(Translated by Google\)\s*([\s\S]*?)\s*\(Original\)\s*([\s\S]*)$/);
+    const translated = full
+      .normalize("NFC")
+      .match(/^\((?:Translated by Google|Bản dịch tự động của Google)\)\s*([\s\S]*?)\s*\((?:Original|Bản gốc)\)\s*([\s\S]*)$/);
     if (translated) {
       text = translated[1].trim();
       original = translated[2].trim();
@@ -96,7 +108,8 @@
     box.dispatchEvent(new Event("change", { bubbles: true }));
   }
 
-  const pagerButton = (label) => buttons(document).find((b) => b.getAttribute("aria-label") === label);
+  const PAGER = { Previous: ["Previous", "Trước"], Next: ["Next", "Tiếp theo"] };
+  const pagerButton = (label) => buttons(document).find((b) => (PAGER[label] || [label]).includes(nfc(b.getAttribute("aria-label"))));
   async function turnPage(label) {
     const button = pagerButton(label);
     if (!button || button.disabled) return false;
@@ -190,7 +203,7 @@
   }
   // Google shows "51–60 of many" instead of page numbers.
   const currentPage = () => {
-    const range = document.body.innerText.match(/(\d+)\s*[–-]\s*(\d+) of/);
+    const range = document.body.innerText.match(/(\d+)\s*[–-]\s*(\d+) (?:of|trong số)/);
     if (!range) return "this page";
     const [start, end] = [Number(range[1]), Number(range[2])];
     const size = Math.max(10, end - start + 1);

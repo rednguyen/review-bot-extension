@@ -7,11 +7,27 @@
   window.__reviewDrafterTripadvisorLoaded = true;
 
   const MAX_PAGES = 40;
-  const DATE = /\b([A-Z][a-z]{2,8}\.? \d{1,2}, \d{4})\b/;
-  const BUBBLES = /^(\d(?:\.\d)?) of 5 bubbles$/;
-  const CATEGORIES = new Set(["Value", "Rooms", "Location", "Cleanliness", "Service", "Sleep Quality", "Check-in", "Business service"]);
-  const STOP_LINES = new Set(["Select as favorite", "Report Review", "Read more", "Read less"]);
-  const SKIP_LINES = new Set(["Translate review", "Show original", "Show translation"]);
+  // tripadvisor.com is in English, tripadvisor.com.vn in Vietnamese: each word is listed in both.
+  // Dates: "Dec 22, 2026" or "22 thg 12, 2026".
+  const DATE = /\b([A-Z][a-z]{2,8}\.? \d{1,2}, \d{4}|\d{1,2} thg \d{1,2},? \d{4})\b/;
+  const BUBBLES = /^(\d(?:[.,]\d)?) (?:of|trên) 5 (?:bubbles|bong bóng)$/;
+  const CATEGORIES = new Set([
+    "Value", "Rooms", "Location", "Cleanliness", "Service", "Sleep Quality", "Check-in", "Business service",
+    "Giá trị", "Phòng", "Địa điểm", "Sự sạch sẽ", "Dịch vụ", "Giấc ngủ", "Nhận phòng", "Dịch vụ doanh nghiệp",
+  ]);
+  const STOP_LINES = new Set([
+    "Select as favorite", "Report Review", "Read more", "Read less",
+    "Chọn làm mục yêu thích", "Báo cáo đánh giá", "Đọc thêm", "Thu gọn",
+  ]);
+  const SKIP_LINES = new Set(["Translate review", "Show original", "Show translation", "Dịch đánh giá", "Hiển thị bản gốc", "Hiển thị bản dịch"]);
+  const STAY_INFO = /^(Date of stay|Trip type|Ngày lưu trú|Loại chuyến đi):/;
+  const REVIEW_FROM = /^(Review from|Đánh giá từ) /;
+  // Answered: "Response published / pending / submitted / under review", or in Vietnamese "Đã đăng phản hồi"…
+  const ANSWERED = /\bResponse (published|pending|submitted|under review)\b|^(Đã (đăng|gửi) phản hồi|Phản hồi (đang|đã)\b|Đang (chờ|xem xét) phản hồi)/im;
+  const parseDate = (d) => {
+    const vi = d.match(/^(\d{1,2}) thg (\d{1,2}),? (\d{4})$/);
+    return vi ? new Date(+vi[3], +vi[2] - 1, +vi[1]).getTime() : Date.parse(d) || 0;
+  };
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   async function waitFor(fn, timeout = 10000, step = 120) {
@@ -24,12 +40,12 @@
     return null;
   }
   const progress = (message) => chrome.runtime.sendMessage({ type: "progress", message }).catch(() => {});
-  const lines = (el) => el.innerText.split("\n").map((l) => l.trim()).filter(Boolean);
-  const bubbles = (el) => el.querySelector("svg title")?.textContent.trim().match(BUBBLES)?.[1] || "";
+  const lines = (el) => el.innerText.normalize("NFC").split("\n").map((l) => l.trim()).filter(Boolean);
+  const bubbles = (el) => el.querySelector("svg title")?.textContent.normalize("NFC").trim().match(BUBBLES)?.[1] || "";
 
   // A review card: a collapsed <button>, or (the one that is open) a <div> with the reply box.
   // Cards are the children of one list; find it from a card that shows bubbles and a date.
-  const isCard = (el) => !!el && /of 5 bubbles/.test(el.querySelector("svg title")?.textContent || "") && DATE.test(el.innerText);
+  const isCard = (el) => !!el && /(of|trên) 5 (bubbles|bong bóng)/.test(el.querySelector("svg title")?.textContent.normalize("NFC") || "") && DATE.test(el.innerText);
   function cards() {
     const anchor =
       [...document.querySelectorAll("button")].find(isCard) ||
@@ -52,12 +68,12 @@
   // Answered: a response shows on the card. Reviews submitted in this tab are also remembered,
   // since the label only appears after Tripadvisor refreshes the list.
   const submitted = new Set();
-  const isUnanswered = (card) => !/\bResponse (published|pending|submitted|under review)\b/i.test(card.innerText) && !submitted.has(cardId(card));
+  const isUnanswered = (card) => !ANSWERED.test(card.innerText.normalize("NFC")) && !submitted.has(cardId(card));
   document.addEventListener(
     "click",
     (e) => {
       const button = e.target.closest?.("button");
-      if (!button || button.textContent.trim() !== "Submit") return;
+      if (!button || !["Submit", "Gửi"].includes(button.textContent.normalize("NFC").trim())) return;
       const card = cards().find((c) => c.contains(button));
       if (card && replyBox(card)?.value.trim()) submitted.add(cardId(card));
     },
@@ -72,19 +88,19 @@
 
   function readCard(card) {
     const all = lines(card);
-    const from = all.findIndex((l) => /^Review from /.test(l));
+    const from = all.findIndex((l) => REVIEW_FROM.test(l));
     // "Navi Mumbai, India • 8 contributions • 6 helpful votes", or just "3 contributions"
     const meta = from > 1 ? all[1].split("•")[0].trim() : "";
     const info = (label) => all.find((l) => l.startsWith(`${label}:`))?.slice(label.length + 1).trim() || "";
     // Category scores: a label ("Value", "Rooms"…) with its own bubbles. Reviews can also use
     // the same words as section headings in their text, so a label only counts with bubbles.
     const scores = [...card.querySelectorAll("*")]
-      .filter((e) => e.childElementCount === 0 && CATEGORIES.has(e.textContent.trim()))
+      .filter((e) => e.childElementCount === 0 && CATEGORIES.has(e.textContent.normalize("NFC").trim()))
       .map((label) => {
         let row = label;
         for (let i = 0; i < 4 && row && !row.querySelector("svg title"); i++) row = row.parentElement;
         const score = row ? bubbles(row) : "";
-        return score ? `${label.textContent.trim()} ${score}/5` : "";
+        return score ? `${label.textContent.normalize("NFC").trim()} ${score}/5` : "";
       })
       .filter(Boolean);
     // Title and text run from "Review from …" to "Select as favorite", followed by the score labels
@@ -96,7 +112,7 @@
     while (end > 0) {
       const l = rest[end - 1];
       if (labelsLeft > 0 && CATEGORIES.has(l)) labelsLeft--;
-      else if (!/^(Date of stay|Trip type):/.test(l)) break;
+      else if (!STAY_INFO.test(l)) break;
       end--;
     }
     const body = rest.slice(0, end);
@@ -105,16 +121,16 @@
       id: cardId(card),
       platform: "tripadvisor",
       guest: guestOf(card),
-      country: /contribution|helpful vote/i.test(meta) ? "" : meta,
+      country: /contribution|helpful vote|đóng góp|cảm ơn/i.test(meta) ? "" : meta,
       score: bubbles(card),
       scale: 5,
       date,
-      time: Date.parse(date) || 0,
+      time: parseDate(date),
       title: body[0] || "",
       liked: body.slice(1).join("\n"),
       disliked: "",
       scores,
-      traveller: info("Trip type"),
+      traveller: info("Trip type") || info("Loại chuyến đi"),
     };
   }
 
@@ -128,7 +144,7 @@
     await sleep(400);
   }
   async function nextPage() {
-    const button = document.querySelector('button[aria-label="Next page"]');
+    const button = document.querySelector('button[aria-label="Next page"], button[aria-label="Trang tiếp theo"]');
     if (!button || button.disabled) return false;
     const before = firstId();
     button.click();
@@ -157,7 +173,7 @@
       if (!ids.length) break;
       let older = false;
       for (const { id, date } of ids) {
-        if ((Date.parse(date) || 0) < since) {
+        if (parseDate(date) < since) {
           older = true;
           break;
         }

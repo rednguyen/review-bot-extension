@@ -7,7 +7,16 @@
   window.__reviewDrafterExpediaLoaded = true;
 
   const MAX_LOADS = 30; // the list loads more reviews as it is scrolled
-  const STOP_LINES = new Set(["Show more", "Show less", "Translate", "Show original", "See original", "Respond", "Report"]);
+  // Partner Central can be in English or Vietnamese, so each word the extension looks for is listed in both.
+  // (Dates stay in English, "Dec 18, 2026", in both.)
+  const STOP_LINES = new Set([
+    "Show more", "Show less", "Translate", "Show original", "See original", "Respond", "Report",
+    "Hiển thị thêm", "Hiển thị ít hơn", "Ẩn bớt", "Dịch", "Xem bản gốc", "Hiển thị bản gốc", "Phản hồi", "Báo cáo", "Tất cả ảnh",
+  ]);
+  const RESPOND = ["Respond", "Phản hồi"];
+  const NO_COMMENT = ["This guest didn't leave a comment.", "Khách này không để lại nhận xét."];
+  const RES = "(?:Res #|Mã đặt phòng )(\\d+)"; // "Res #1234567890" / "Mã đặt phòng 1234567890"
+  const POSTED = "(?:Posted|Gửi vào) ([A-Z][a-z]{2,8} \\d{1,2}, \\d{4})"; // "Posted Dec 18, 2026" / "Gửi vào Dec 18, 2026"
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   async function waitFor(fn, timeout = 10000, step = 120) {
@@ -23,19 +32,19 @@
   const lines = (el) => el.innerText.split("\n").map((l) => l.trim()).filter(Boolean);
 
   // Each review is a card: <div role="article" aria-label="<guest name>">.
-  const cards = () => [...document.querySelectorAll("[role=article][aria-label]")].filter((c) => /Res #\d+/.test(c.innerText));
+  const cards = () => [...document.querySelectorAll("[role=article][aria-label]")].filter((c) => new RegExp(RES).test(c.innerText.normalize("NFC")));
   const guestOf = (card) => card.getAttribute("aria-label").trim();
-  const postedOf = (card) => card.innerText.match(/Posted ([A-Z][a-z]{2,8} \d{1,2}, \d{4})/)?.[1] || "";
-  const cardId = (card) => card.innerText.match(/Res #(\d+)/)?.[1] || `${guestOf(card)}|${postedOf(card)}`;
-  const respondButton = (card) => [...card.querySelectorAll("button")].find((b) => b.textContent.trim() === "Respond");
+  const postedOf = (card) => card.innerText.normalize("NFC").match(new RegExp(POSTED))?.[1] || "";
+  const cardId = (card) => card.innerText.normalize("NFC").match(new RegExp(RES))?.[1] || `${guestOf(card)}|${postedOf(card)}`;
+  const respondButton = (card) => [...card.querySelectorAll("button")].find((b) => RESPOND.includes(b.textContent.normalize("NFC").trim()));
 
   // Unanswered: the card still has a "Respond" button. Reviews submitted in this tab are also
   // remembered, in case the list hasn't refreshed yet.
   const submitted = new Set();
   const isUnanswered = (card) => !!respondButton(card) && !submitted.has(cardId(card));
 
-  const sheet = () => document.querySelector("[role=dialog][aria-label=Respond]");
-  const commentBox = () => sheet()?.querySelector('textarea[aria-label="Leave your comments"]');
+  const sheet = () => document.querySelector('[role=dialog][aria-label="Respond"], [role=dialog][aria-label="Phản hồi"]');
+  const commentBox = () => sheet()?.querySelector('textarea[aria-label="Leave your comments"], textarea[aria-label="Viết nhận xét"]');
   const nameBox = () => sheet()?.querySelector("input[type=text]"); // "Your name": who the reply is from
   let openedId = ""; // the review whose sheet the extension opened last
 
@@ -49,14 +58,14 @@
   );
 
   function readCard(card) {
-    const all = lines(card);
-    const at = all.findIndex((l) => /^Posted /.test(l));
+    const all = lines(card).map((l) => l.normalize("NFC"));
+    const at = all.findIndex((l) => /^(Posted|Gửi vào) /.test(l));
     const body = [];
     for (const l of all.slice(at + 1)) {
       if (STOP_LINES.has(l) || /^Management on /.test(l)) break;
       body.push(l);
     }
-    const res = all.findIndex((l) => /^Res #\d+/.test(l));
+    const res = all.findIndex((l) => new RegExp(`^${RES}`).test(l));
     const date = postedOf(card);
     return {
       id: cardId(card),
@@ -107,7 +116,7 @@
         }
         if (!isUnanswered(card)) continue;
         const review = readCard(card);
-        if (!review.liked) {
+        if (!review.liked || NO_COMMENT.includes(review.liked)) {
           skippedNoText++;
           continue;
         }
