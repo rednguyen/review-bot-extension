@@ -164,25 +164,34 @@ function messageUserPrompt(c, steer = {}) {
   return parts.join("\n\n");
 }
 
-// Returns { text, todo } for the open conversation.
+// Returns { text, todo, name } for the open conversation. name: the guest's name, found in the
+// conversation by DeepSeek when the page shows none (a WhatsApp chat saved as a phone number).
 // steer (Redraft): { instruction: what the staff want the reply to say, previous: the last draft }.
 // examples: the "Train Bot" examples from Supabase.
 export async function draftMessageReply(conversation, settings, steer = {}, examples = []) {
-  const body = await callDeepSeek(settings, messageSystemPrompt(settings, examples, conversation.platform), messageUserPrompt(conversation, steer), {
+  let system = messageSystemPrompt(settings, examples, conversation.platform);
+  if (!conversation.guest)
+    system = system.replace(
+      'Answer in JSON: {"reply"',
+      `Answer in JSON: {"name": "<the guest's full name if it appears in the conversation (the hotel greeted them by name, or they signed a message), otherwise empty>", "reply"`,
+    );
+  const body = await callDeepSeek(settings, system, messageUserPrompt(conversation, steer), {
     response_format: { type: "json_object" },
     max_tokens: 900,
   });
   let reply = body;
   let todo = [];
+  let name = "";
   try {
     const parsed = JSON.parse(body.replace(/^```(?:json)?\s*|\s*```$/g, ""));
     reply = String(parsed.reply || "").trim();
     todo = Array.isArray(parsed.todo) ? parsed.todo.map(String).filter((t) => t.trim()) : [];
+    if (!conversation.guest) name = String(parsed.name || "").trim().slice(0, 80);
   } catch {
     // Not JSON after all: use the whole answer as the reply.
   }
   if (!reply) throw new Error("DeepSeek returned an empty reply.");
-  return { text: wrap(settings, firstName(conversation.guest), reply), todo };
+  return { text: wrap(settings, firstName(conversation.guest || name), reply), todo, name };
 }
 
 // "anna" → "Anna", "John Smith" → "John", "Maria K" → "Maria"; no name → "Guest".
@@ -228,4 +237,59 @@ Answer in JSON: {"question": "…", "answer": "…"}`;
   const out = { question: String(parsed.question || "").trim(), answer: String(parsed.answer || "").trim() };
   if (!out.question || !out.answer) throw new Error("DeepSeek returned an empty example. Try Train Bot again.");
   return out;
+}
+
+// "Translate" box in the panel: any text into Vietnamese, for the staff's own use.
+export async function translateText(text, settings, target = "Vietnamese") {
+  const system = `You are a translator for the staff of ${settings.hotelName || DEFAULT_SETTINGS.hotelName}. Translate the user's text into ${target}.
+
+Rules:
+- Reply with the translation only: no notes, no quotes, no explanations.
+- Keep the meaning, tone and line breaks. Keep names, numbers, prices, dates, times, booking numbers, emails and links exactly as written.
+- If part of the text is already in ${target}, keep that part as it is.`;
+  return callDeepSeek(settings, system, text, { temperature: 0.2, max_tokens: 3000 });
+}
+
+// "Translate" box: a reply to a guest message staff pasted (WhatsApp, Zalo, email…), in the guest's
+// language, with its Vietnamese meaning for staff. Returns { text, vietnamese, todo }.
+// instruction: what staff want the reply to say (optional); previous: the last draft, for Redraft.
+export async function draftPastedReply(pasted, settings, { instruction = "", previous = "" } = {}, examples = []) {
+  const greeting = (settings.greeting || DEFAULT_SETTINGS.greeting).trim();
+  const signature = (settings.signature || "").trim();
+  const system = messageSystemPrompt(settings, examples, "WhatsApp, Zalo or email (staff pasted the guest's message)")
+    .replace(
+      "- Write in the language of the guest's latest message.",
+      "- Write in the language of the guest's latest message, whatever it is (French, Korean, Chinese, Vietnamese…), even though the guideline and the examples are in English: translate their facts. Only write in English if the guest wrote in English.",
+    )
+    .replace(
+      /Answer in JSON:[^\n]*$/,
+      `Answer in JSON:
+{"language": "<the language of the guest's message, in English, e.g. French>",
+ "language_vi": "<the same language name in Vietnamese, e.g. tiếng Pháp>",
+ "greeting": "<the hotel's greeting \"${greeting}\" in the guest's language, with the guest's first name if the pasted text shows it (for example in a signature), otherwise the polite way to say \"Dear Guest,\" in that language>",
+ "signoff": "<the hotel's sign-off ${JSON.stringify(signature)} in the guest's language, keeping names exactly as written and the same line breaks${signature ? "" : "; empty"}>",
+ "reply": "<the message to the guest, without greeting and sign-off>",
+ "vietnamese": "<the reply translated into Vietnamese, for the staff to understand it>",
+ "todo": ["<short action for staff, in Vietnamese>", ...]}
+"todo" is an empty list when staff need to do nothing.`,
+    );
+  const parts = [`The guest's message(s), as pasted by staff:\n${pasted}`];
+  if (instruction) {
+    if (previous) parts.push(`Your previous draft (staff wanted it changed):\n${previous}`);
+    parts.push(
+      `Instruction from the hotel staff for this reply (it may be in Vietnamese): ${instruction}\nFollow it. It is the hotel's own decision, so it may add facts or offers that are not in the guideline, and it overrides the rules above where they conflict. Still write in the guest's language, unless the instruction asks for another language.`,
+    );
+  }
+  const body = await callDeepSeek(settings, system, parts.join("\n\n"), { response_format: { type: "json_object" }, max_tokens: 2000 });
+  let parsed;
+  try {
+    parsed = JSON.parse(body.replace(/^```(?:json)?\s*|\s*```$/g, ""));
+  } catch {
+    parsed = { reply: body };
+  }
+  const field = (k) => String(parsed[k] || "").trim();
+  const reply = field("reply");
+  if (!reply) throw new Error("DeepSeek returned an empty reply.");
+  const text = [field("greeting") || greeting.replace("{name}", "Guest"), reply, field("signoff") || signature].filter(Boolean).join("\n\n");
+  return { text, language: field("language"), languageVi: field("language_vi"), vietnamese: field("vietnamese"), todo: Array.isArray(parsed.todo) ? parsed.todo.map(String).filter((t) => t.trim()) : [] };
 }

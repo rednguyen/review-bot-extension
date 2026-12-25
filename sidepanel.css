@@ -67,3 +67,24 @@ button.clear:hover:not(:disabled) { background: #fff0f0; }
 .steerBox .steer { flex: 1; margin-top: 0; }
 .headTools { display: flex; align-items: center; gap: 8px; }
 .headTools select { font: inherit; font-size: 12px; padding: 1px 2px; }
+#translator { border: 2px solid var(--blue-light); border-radius: 10px; margin-bottom: 12px; overflow: hidden; }
+#translator summary { cursor: pointer; font-size: 16px; font-weight: 700; color: var(--blue); background: #eef5ff; padding: 10px 12px; }
+#translator[open] summary { border-bottom: 1px solid #cfe0fb; }
+#translator > :not(summary) { margin-left: 12px; margin-right: 12px; }
+#translator > :last-child { margin-bottom: 12px; }
+#translator textarea { width: calc(100% - 24px); box-sizing: border-box; resize: vertical; font-size: 15px; line-height: 1.5; padding: 8px; }
+#translator #trReply textarea { width: 100%; }
+#trInput { margin-top: 10px; }
+#translator .row button { font-size: 14px; padding: 8px 14px; }
+#trGo { min-width: 96px; font-weight: 600; }
+#trOutput { background: #f7f9fc; margin-top: 4px; }
+#trReply { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+#trReply > strong { font-size: 15px; }
+#trReplyVi { background: #f7f9fc; }
+#trReply .hint { font-size: 13px; }
+#translator .check { display: flex; gap: 6px; align-items: center; margin-top: 6px; color: var(--muted); }
+.listTools { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+/* Draft boxes and the main buttons, larger for reading and editing all day. */
+li textarea, #msgDraft { font-size: 15px; line-height: 1.5; padding: 8px; }
+#actions button, #nextDrafts, #draftMessage, #fillMessage { font-size: 15px; padding: 9px 12px; font-weight: 600; }
+li .row button, #redraftMessage, #trainBot { font-size: 14px; padding: 7px 12px; }

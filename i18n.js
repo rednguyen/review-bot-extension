@@ -35,6 +35,7 @@ const PAGE_TEXT = {
   "Expedia: in Partner Central, go to Guest relations → Post-stay review.": "Expedia: trong Partner Central, vào Tương tác cùng khách → Nhận xét sau lưu trú.",
   "Guest messages: open Messages in the Booking.com extranet, Guest messages (the inbox) in the Agoda Partner Portal, or Guest relations → Messages in Expedia Partner Central.":
     "Tin nhắn của khách: mở Tin nhắn trong extranet Booking.com, Tin nhắn của khách (hộp thư) trong Agoda Partner Portal, hoặc Tương tác cùng khách → Tin nhắn trong Expedia Partner Central.",
+  "WhatsApp: open web.whatsapp.com and click a guest's chat.": "WhatsApp: mở web.whatsapp.com và bấm vào cuộc trò chuyện của khách.",
   "Go to Google reviews": "Mở đánh giá Google",
   "Draft reply": "Soạn trả lời",
   "Drafts a reply to the conversation open on the page, from your hotel guideline.":
@@ -43,6 +44,9 @@ const PAGE_TEXT = {
   "Fill this page": "Điền trang này",
   "Next page with drafts →": "Trang tiếp theo có bản nháp →",
   "✕ Clear draft": "✕ Xoá bản nháp",
+  "✕ Clear all": "✕ Xoá tất cả",
+  "Remove every review and draft of this site from the panel. Nothing on the page is changed.":
+    "Xoá mọi đánh giá và bản nháp của trang này khỏi bảng. Không có gì trên trang bị thay đổi.",
   "Remove this draft, its to-do list and the note from the panel. The reply box on the page is not changed.":
     "Xoá bản nháp, danh sách việc cần làm và ghi chú khỏi bảng này. Ô trả lời trên trang không bị thay đổi.",
   "Not right? Say what the reply should say, then Redraft (optional)": "Chưa đúng? Ghi điều cần sửa rồi bấm Soạn lại (không bắt buộc)",
@@ -56,6 +60,16 @@ const PAGE_TEXT = {
   "Your name (optional)": "Tên của bạn (không bắt buộc)",
   "Train Bot: if this reply is a good answer, press it after any edits. Every computer's drafts will then answer similar questions the same way. Personal details are removed first.":
     "Dạy Bot: nếu câu trả lời này tốt, bấm nút sau khi đã sửa xong. Từ đó bản nháp trên mọi máy sẽ trả lời các câu hỏi tương tự giống vậy. Thông tin cá nhân được xoá trước khi lưu.",
+  Translate: "Dịch",
+  "Translate: any language → Vietnamese": "Dịch: mọi ngôn ngữ → tiếng Việt",
+  "Paste any text, in any language, to get it in Vietnamese": "Dán nội dung bất kỳ, bằng bất kỳ ngôn ngữ nào, để dịch sang tiếng Việt",
+  Clear: "Xoá",
+  Copy: "Sao chép",
+  "Draft reply": "Soạn trả lời",
+  "Also draft a reply to the guest": "Soạn luôn câu trả lời cho khách",
+  "Reply to the guest": "Câu trả lời cho khách",
+  "Copy reply": "Sao chép câu trả lời",
+  "In Vietnamese:": "Nghĩa tiếng Việt:",
   "No unanswered reviews with text in this period.": "Không có đánh giá chưa trả lời nào có nội dung trong khoảng thời gian này.",
 };
 
@@ -70,6 +84,10 @@ const MESSAGES = [
   [/Open a conversation first: click a guest (on the left|in the list)\./, "Hãy mở một cuộc trò chuyện trước: bấm vào tên khách trong danh sách."],
   [/Open the conversation first\./, "Hãy mở cuộc trò chuyện trước."],
   [/The guest hasn't written anything in this conversation yet\./, "Khách chưa viết gì trong cuộc trò chuyện này."],
+  [/Open a chat first: click a guest on the left\./, "Hãy mở một cuộc trò chuyện trước: bấm vào tên khách ở bên trái."],
+  [/The guest hasn't written anything in this chat yet \(or the messages are not loaded: scroll up in the chat a little\)\./, "Khách chưa viết gì trong cuộc trò chuyện này (hoặc tin nhắn chưa tải: hãy cuộn lên một chút)."],
+  [/Open the chat first\./, "Hãy mở cuộc trò chuyện trước."],
+  [/WhatsApp did not take the text\. Click in the message box and try again\./, "WhatsApp không nhận nội dung. Bấm vào ô tin nhắn rồi thử lại."],
   [/This conversation has no messages to answer yet\./, "Cuộc trò chuyện này chưa có tin nhắn nào cần trả lời."],
   [/Expedia doesn't allow replies in this conversation\.(?: It says: (.*))?/, (_, why) => `Expedia không cho trả lời trong cuộc trò chuyện này.${why ? ` Trang ghi: ${why}` : ""}`],
   [/If Send is still greyed out, click once in the message box\./, "Nếu nút Gửi vẫn mờ, hãy bấm một lần vào ô tin nhắn."],
@@ -125,7 +143,7 @@ export function translatePage(root = document.body) {
   const nodes = [];
   while (walker.nextNode()) nodes.push(walker.currentNode);
   for (const node of nodes) {
-    if (node.parentElement?.closest("script, style, textarea, select, #list, #status, #todo, #goToLinks, #msgGuest, #msgMeta, #msgCount")) continue;
+    if (node.parentElement?.closest("script, style, textarea, select, #list, #status, #todo, #goToLinks, #msgGuest, #msgMeta, #msgCount, #trStatus, #trTodo, #trReplyLang")) continue;
     if (!original.has(node)) {
       const en = node.textContent.trim();
       if (!PAGE_TEXT[en]) continue;

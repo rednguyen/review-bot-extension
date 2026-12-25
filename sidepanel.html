@@ -14,6 +14,36 @@
       </div>
     </header>
 
+    <details id="translator">
+      <summary>Translate: any language → Vietnamese</summary>
+      <textarea id="trInput" rows="6" maxlength="6000" placeholder="Paste any text, in any language, to get it in Vietnamese"></textarea>
+      <div class="row">
+        <button id="trGo" class="primary">Translate</button>
+        <button id="trClear">Clear</button>
+      </div>
+      <label class="check"><input type="checkbox" id="trAuto" checked /> Also draft a reply to the guest</label>
+      <p id="trStatus" class="hint"></p>
+      <textarea id="trOutput" rows="7" readonly hidden></textarea>
+      <div class="row" id="trCopyRow" hidden><button id="trCopy">Copy</button></div>
+      <div id="trReply" hidden>
+        <strong>Reply to the guest</strong> <span id="trReplyLang" class="hint"></span>
+        <div id="trTodoBox" class="todo" hidden>
+          <strong>To do before sending</strong>
+          <ul id="trTodo"></ul>
+        </div>
+        <textarea id="trReplyText" rows="11"></textarea>
+        <div class="row"><button id="trCopyReply" class="primary">Copy reply</button></div>
+        <p class="hint">In Vietnamese:</p>
+        <textarea id="trReplyVi" rows="8" readonly></textarea>
+        <div class="steerBox">
+          <label class="steer">Not right? Say what the reply should say, then Redraft (optional)
+            <textarea id="trNote" rows="2" placeholder="e.g. shorter; say the pick-up costs 400,000 VND; offer late check-out until 14:00"></textarea>
+          </label>
+          <button id="trRedraft">Redraft</button>
+        </div>
+      </div>
+    </details>
+
     <section id="unlock" hidden>
       <label>Manager PIN <input id="pinEntry" type="password" inputmode="numeric" autocomplete="off" /></label>
       <div class="row">
@@ -54,7 +84,7 @@
 
     <section id="notOnPage" class="notice" hidden>
       <strong>Open a reviews or guest messages page first.</strong>
-      <p>Booking.com: in the extranet, go to Guest Reviews → Guest Reviews.<br />Google: open Business Profile Manager → Reviews.<br />Agoda: in the Partner Portal, go to Guest reviews.<br />Tripadvisor: in Tripadvisor for Business (Management Center), open Reviews.<br />Expedia: in Partner Central, go to Guest relations → Post-stay review.<br />Guest messages: open Messages in the Booking.com extranet, Guest messages (the inbox) in the Agoda Partner Portal, or Guest relations → Messages in Expedia Partner Central.</p>
+      <p>Booking.com: in the extranet, go to Guest Reviews → Guest Reviews.<br />Google: open Business Profile Manager → Reviews.<br />Agoda: in the Partner Portal, go to Guest reviews.<br />Tripadvisor: in Tripadvisor for Business (Management Center), open Reviews.<br />Expedia: in Partner Central, go to Guest relations → Post-stay review.<br />Guest messages: open Messages in the Booking.com extranet, Guest messages (the inbox) in the Agoda Partner Portal, or Guest relations → Messages in Expedia Partner Central.<br />WhatsApp: open web.whatsapp.com and click a guest's chat.</p>
       <div class="row">
         <span id="goToLinks"></span>
         <button id="goToGoogle">Go to Google reviews</button>
@@ -100,6 +130,7 @@
     </section>
 
     <div id="reviewsList">
+      <div class="listTools"><button id="clearReviews" class="clear" title="Remove every review and draft of this site from the panel. Nothing on the page is changed.">✕ Clear all</button></div>
       <ul id="list"></ul>
       <p id="empty" class="hint" hidden>No unanswered reviews with text in this period.</p>
     </div>

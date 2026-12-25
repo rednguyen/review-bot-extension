@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS, draftReply, draftMessageReply, generalizeExample } from "./prompt.js";
+import { DEFAULT_SETTINGS, draftReply, draftMessageReply, generalizeExample, translateText, draftPastedReply } from "./prompt.js";
 import { examplesConfigured, loadExamples, saveExample } from "./examples.js";
 import { L, tr, getLang, setLang, defaultLang, translatePage } from "./i18n.js";
 
@@ -95,6 +95,7 @@ const INBOXES = {
   "booking-inbox": { name: "Booking.com messages", vi: "Tin nhắn Booking.com", script: "content-booking-inbox.js" },
   "agoda-inbox": { name: "Agoda messages", vi: "Tin nhắn Agoda", script: "content-agoda-inbox.js" },
   "expedia-inbox": { name: "Expedia messages", vi: "Tin nhắn Expedia", script: "content-expedia-inbox.js" },
+  "whatsapp-inbox": { name: "WhatsApp messages", vi: "Tin nhắn WhatsApp", script: "content-whatsapp.js" },
 };
 const inboxOf = (url) => {
   try {
@@ -103,6 +104,7 @@ const inboxOf = (url) => {
     if (u.hostname === "portal.agoda.com" && u.pathname.includes("/app/hermes/inbox/")) return "agoda-inbox";
     // The message list (/supply/inbox) and an open conversation (/lodging/conversations/…).
     if (u.hostname === EXPEDIA && (u.pathname.startsWith("/supply/inbox") || u.pathname.startsWith("/lodging/conversations/"))) return "expedia-inbox";
+    if (u.hostname === "web.whatsapp.com") return "whatsapp-inbox";
   } catch {}
   return null;
 };
@@ -217,6 +219,7 @@ async function refreshPageState() {
   $("scan").disabled = busy || !onPage;
   $("fill").disabled = busy || !onPage || !Object.keys(reviews).length;
   $("nextDrafts").disabled = busy || !onPage || !Object.keys(reviews).length;
+  $("clearReviews").disabled = busy;
   return { tab, onPage };
 }
 chrome.tabs.onActivated.addListener(refreshPageState);
@@ -253,7 +256,7 @@ const parked = {}; // inbox → { message, steer }
 async function onInbox() {
   const { tab, inbox } = await refreshPageState();
   if (!inbox) {
-    status(L("Open the guest messages page of Booking.com, Agoda or Expedia first.", "Hãy mở trang tin nhắn của khách trên Booking.com, Agoda hoặc Expedia trước."), true);
+    status(L("Open the guest messages page of Booking.com, Agoda or Expedia, or WhatsApp Web, first.", "Hãy mở trang tin nhắn của khách trên Booking.com, Agoda, Expedia hoặc WhatsApp Web trước."), true);
     return null;
   }
   await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: [INBOXES[inbox].script] });
@@ -268,8 +271,8 @@ async function askInbox(tab, msg) {
 function renderMessage() {
   $("msgResult").hidden = !message;
   if (!message) return;
-  $("msgGuest").textContent = message.guest || L("Guest", "Khách");
-  $("msgMeta").textContent = message.ref ? L(`Booking ${message.ref}`, `Đặt phòng ${message.ref}`) : "";
+  $("msgGuest").textContent = message.guest || (message.convo?.platform === "WhatsApp" && message.ref) || L("Guest", "Khách");
+  $("msgMeta").textContent = message.ref && message.convo?.platform !== "WhatsApp" ? L(`Booking ${message.ref}`, `Đặt phòng ${message.ref}`) : "";
   $("msgDraft").value = message.text;
   $("msgCount").textContent = chars(message.text.length);
   $("todo").replaceChildren(...message.todo.map((t) => el("li", { textContent: t })));
@@ -323,9 +326,9 @@ async function draftMessage(redraft = false) {
     const sameConversation = !!before && convo.ref === before.ref;
     if (!sameConversation && shownInbox === tab.inbox) $("msgSteer").value = ""; // the note was for another guest
     const steer = redraft && sameConversation ? { instruction: $("msgSteer").value.trim(), previous: before.text } : {};
-    const { text, todo } = await draftMessageReply(convo, settings, steer, examples);
+    const { text, todo, name } = await draftMessageReply(convo, settings, steer, examples);
     // Keep what the panel last put in the box: "Fill reply box" may replace it while it's untouched.
-    const draft = { ref: convo.ref, guest: convo.guest, text, todo, convo, filled: sameConversation ? previous : "" };
+    const draft = { ref: convo.ref, guest: convo.guest || name, text, todo, convo, filled: sameConversation ? previous : "" };
     if (shownInbox !== tab.inbox) {
       // The staff switched to the other inbox while it was drafting: keep it for when they come back.
       parked[tab.inbox] = { message: draft, steer: "" };
@@ -391,6 +394,16 @@ $("clearMessage").addEventListener("click", () => {
   status("");
 });
 
+// Clear all: forget this site's reviews and drafts in the panel. Reply boxes on the page are left as they are.
+$("clearReviews").addEventListener("click", async () => {
+  store[site] = reviews = {};
+  await saveReviews();
+  render();
+  $("empty").hidden = true;
+  status(L("Cleared. Press “Find & draft” to start again.", "Đã xoá. Bấm “Tìm và soạn” để bắt đầu lại."));
+  refreshPageState();
+});
+
 $("draftMessage").addEventListener("click", () => draftMessage(false));
 $("redraftMessage").addEventListener("click", () => draftMessage(true));
 $("fillMessage").addEventListener("click", async () => {
@@ -429,6 +442,7 @@ function render() {
   list.replaceChildren();
   const items = Object.values(reviews).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
   $("empty").hidden = items.length > 0;
+  $("clearReviews").hidden = !items.length;
   for (const r of items) {
     const box = el("textarea", { value: r.draft || "", placeholder: r.error ? "" : L("Drafting…", "Đang soạn…") });
     box.addEventListener("input", () => {
@@ -703,6 +717,117 @@ $("saveSettings").addEventListener("click", async () => {
   status(settings.apiKey ? L("Settings saved and locked.", "Đã lưu và khoá cài đặt.") : L("Saved and locked, but there is still no DeepSeek key.", "Đã lưu và khoá, nhưng vẫn chưa có khoá DeepSeek."));
 });
 
+// ---------- Translate box ----------
+// Any text into Vietnamese with DeepSeek, so staff don't need Google Translate.
+// Nothing is put on the page; the result is only shown here to read or copy.
+function trStatus(message, isError = false) {
+  $("trStatus").textContent = tr(message);
+  $("trStatus").classList.toggle("err", isError);
+}
+const trButtons = ["trGo", "trRedraft"];
+function trBusy(value) {
+  for (const id of trButtons) $(id).disabled = value;
+}
+let trReplyLang = null; // the language DeepSeek found in the guest's message
+function showReplyLang() {
+  const name = trReplyLang && (getLang() === "vi" ? trReplyLang.languageVi || trReplyLang.language : trReplyLang.language);
+  $("trReplyLang").textContent = name ? L(`(in ${name})`, `(bằng ${name})`) : "";
+}
+let trDraftFor = ""; // the pasted text the reply below was drafted for
+async function draftPasted(text, redraft = false) {
+  let examples = [];
+  try {
+    examples = await loadExamples(settings);
+  } catch {
+    // Draft without the Train Bot examples.
+  }
+  const steer = redraft ? { instruction: $("trNote").value.trim(), previous: $("trReplyText").value } : {};
+  const r = await draftPastedReply(text, settings, steer, examples);
+  trDraftFor = text;
+  if (!redraft) $("trNote").value = "";
+  $("trReplyText").value = r.text;
+  $("trReplyVi").value = r.vietnamese;
+  trReplyLang = r;
+  showReplyLang();
+  $("trTodo").replaceChildren(...r.todo.map((t) => el("li", { textContent: t })));
+  $("trTodoBox").hidden = !r.todo.length;
+  $("trReply").hidden = false;
+}
+function trReady() {
+  const text = $("trInput").value.trim();
+  if (!text) return trStatus(L("Paste or type some text first.", "Hãy dán hoặc gõ nội dung cần dịch trước."), true), "";
+  if (!settings.apiKey) return trStatus(L("Not set up yet: ask your manager to add the DeepSeek key.", "Chưa được cài đặt: nhờ quản lý thêm khoá DeepSeek."), true), "";
+  return text;
+}
+async function translate() {
+  const text = trReady();
+  if (!text) return;
+  trBusy(true);
+  $("trReply").hidden = true;
+  // Ticked unless staff untick it for text that isn't a guest message; it starts ticked each time.
+  const alsoDraft = $("trAuto").checked;
+  trStatus(alsoDraft ? L("Translating and drafting a reply…", "Đang dịch và soạn câu trả lời…") : L("Translating…", "Đang dịch…"));
+  try {
+    const [translation, drafted] = await Promise.allSettled([
+      translateText(text, settings),
+      alsoDraft ? draftPasted(text) : Promise.resolve(),
+    ]);
+    if (translation.status === "rejected") throw translation.reason;
+    $("trOutput").value = translation.value;
+    $("trOutput").hidden = $("trCopyRow").hidden = false;
+    trStatus(drafted.status === "rejected" ? L(`Translated, but the reply could not be drafted: ${drafted.reason.message}`, `Đã dịch, nhưng không soạn được câu trả lời: ${tr(drafted.reason.message)}`) : "", drafted.status === "rejected");
+  } catch (e) {
+    trStatus(e.message, true);
+  } finally {
+    trBusy(false);
+  }
+}
+// Redraft: a new reply to the same text, following the staff's note.
+async function redraft() {
+  const text = trReady();
+  if (!text) return;
+  trBusy(true);
+  trStatus(L("Drafting a reply…", "Đang soạn câu trả lời…"));
+  try {
+    await draftPasted(text, trDraftFor === text);
+    trStatus("");
+  } catch (e) {
+    trStatus(e.message, true);
+  } finally {
+    trBusy(false);
+  }
+}
+$("trGo").addEventListener("click", translate);
+// Open or folded: remembered on this computer.
+$("translator").addEventListener("toggle", () => chrome.storage.local.set({ trOpen: $("translator").open }));
+$("trRedraft").addEventListener("click", redraft);
+// Copies a text box: the selection copy is instant; the clipboard API is the fallback.
+function copyBox(id) {
+  const box = $(id);
+  box.select();
+  if (!document.execCommand("copy")) navigator.clipboard?.writeText(box.value).catch(() => {});
+  box.setSelectionRange(0, 0);
+}
+$("trCopyReply").addEventListener("click", () => {
+  copyBox("trReplyText");
+  trStatus(L("Reply copied. Paste it to the guest, check it, then send it yourself.", "Đã sao chép câu trả lời. Dán vào tin nhắn cho khách, kiểm tra, rồi tự bấm gửi."));
+});
+$("trInput").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) translate();
+});
+$("trClear").addEventListener("click", () => {
+  $("trInput").value = $("trOutput").value = "";
+  $("trOutput").hidden = $("trCopyRow").hidden = $("trReply").hidden = true;
+  $("trNote").value = "";
+  trDraftFor = "";
+  trStatus("");
+  $("trInput").focus();
+});
+$("trCopy").addEventListener("click", () => {
+  copyBox("trOutput");
+  trStatus(L("Copied.", "Đã sao chép."));
+});
+
 // Language of the panel: chosen on this computer, or Chrome's own until then. Anyone can change it.
 async function applyLanguage(value) {
   setLang(value);
@@ -710,6 +835,7 @@ async function applyLanguage(value) {
   translatePage();
   render();
   renderMessage();
+  showReplyLang();
   if ($("status").classList.contains("error") || $("status").textContent) status("");
   await refreshPageState();
 }
@@ -719,6 +845,7 @@ $("lang").addEventListener("change", () => {
 });
 
 await load();
+if ((await chrome.storage.local.get("trOpen")).trOpen) $("translator").open = true;
 setLang((await chrome.storage.local.get("lang")).lang || defaultLang());
 $("lang").value = getLang();
 translatePage();

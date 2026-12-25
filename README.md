@@ -192,6 +192,24 @@ about the hotel. It is stored per computer, like the other settings.
 
 Each site keeps its own list of drafts; the panel shows the list of the site you're on.
 
+## Use: WhatsApp
+
+1. Open **web.whatsapp.com** in Chrome, signed in with the hotel's WhatsApp (scan the QR code with the hotel phone once).
+2. Click a guest's chat. The panel shows **WhatsApp messages**.
+3. Press **Draft reply**, check the draft (Redraft with a note if needed), then **Fill reply box**.
+4. Check the text in WhatsApp and press Send yourself.
+
+The extension only reads the open chat and fills the message box: it never presses Enter or Send, because
+WhatsApp can ban numbers that send automatically. WhatsApp has no booking details, so the draft only knows what
+is in the chat. If the guest's older messages are missing, scroll up in the chat a little and draft again.
+WhatsApp Web changes its page now and then; if drafting stops finding the chat, `content-whatsapp.js` needs updating.
+
+## Translate
+
+The **Translate** box at the top of the panel (**Dịch** in Vietnamese) works on any page. Press it to open it, paste any text in any language, and press **Translate** (or Ctrl+Enter) to get it in Vietnamese. Then use **Copy** to take the result. DeepSeek does the translation with the same key, so nobody needs Google Translate. Nothing is put on the page.
+
+With **Also draft a reply to the guest** ticked (**Soạn luôn câu trả lời cho khách**, ticked by default), the translation also comes with a drafted reply in the guest's own language (French in, French out), greeting and sign-off included; the panel shows which language it found. Ask for another language in the Redraft note if needed. This is for messages from WhatsApp, Zalo or email. The reply uses the hotel guideline and the Train Bot examples, and comes with its **Vietnamese meaning** and a to-do list, so staff know what they are sending. If it isn't right, write what it should say (in Vietnamese is fine) and press **Redraft**. **Copy reply**, then paste it to the guest and send it yourself. Untick the box to only translate.
+
 ## How replies are written
 
 `prompt.js`: warm and personal, thanks staff the guest names,
@@ -228,9 +246,11 @@ no name → "Guest"; Tripadvisor: see above; Expedia reviews: always "Valued Gue
 | `content-tripadvisor.js` | The same for Tripadvisor's owner Reviews page (one review open at a time) |
 | `content-expedia.js` | The same for Expedia Partner Central's Post-stay review page (one Respond sheet at a time) |
 | `content-expedia-inbox.js` | The same for Expedia Partner Central's Messages (an open conversation) |
+| `content-whatsapp.js` | The same for WhatsApp Web: reads the open chat and fills the message box (never sends) |
 
 ## Notes
 
+- **✕ Clear all** (above the review list) removes every review and draft of that site from the panel, to start fresh. Nothing on the page changes.
 - It relies on Booking.com's page layout (`.gr-review-card`, `data-test-id` markers, the Reply and
   Cancel buttons). If Booking.com changes the page, `content-booking.js` needs updating.
 - Booking.com's "Without replies" filter also lists answered reviews, so the extension checks each
