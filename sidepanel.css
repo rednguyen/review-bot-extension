@@ -65,3 +65,5 @@ button.clear { margin-left: auto; border-color: #c00; color: #c00; padding: 3px 
 button.clear:hover:not(:disabled) { background: #fff0f0; }
 .steerBox { display: flex; gap: 8px; align-items: flex-end; margin-top: 8px; }
 .steerBox .steer { flex: 1; margin-top: 0; }
+.headTools { display: flex; align-items: center; gap: 8px; }
+.headTools select { font: inherit; font-size: 12px; padding: 1px 2px; }

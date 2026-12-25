@@ -1,5 +1,6 @@
 import { DEFAULT_SETTINGS, draftReply, draftMessageReply, generalizeExample } from "./prompt.js";
 import { examplesConfigured, loadExamples, saveExample } from "./examples.js";
+import { L, tr, getLang, setLang, defaultLang, translatePage } from "./i18n.js";
 
 const $ = (id) => document.getElementById(id);
 const SETTING_FIELDS = ["apiKey", "model", "hotelName", "hotelPlace", "greeting", "signature", "months", "googleBusiness", "guideline", "supabaseUrl", "supabaseKey"];
@@ -52,11 +53,13 @@ function showSetupState() {
 function openSettings() {
   // Every field but the key: the saved key is never put back on screen.
   for (const f of SETTING_FIELDS) $(f).value = SECRET_FIELDS.has(f) ? "" : settings[f];
-  $("supabaseKeyState").textContent = settings.supabaseKey ? "Key saved ✓. Leave this empty to keep it." : "";
+  $("supabaseKeyState").textContent = settings.supabaseKey ? L("Key saved ✓. Leave this empty to keep it.", "Đã lưu khoá ✓. Để trống để giữ khoá cũ.") : "";
   $("keyState").textContent = settings.apiKey
-    ? "Key saved ✓. Leave this empty to keep it, or paste a new key to replace it."
-    : "No key saved yet.";
-  $("pinState").textContent = pin ? "Leave the PIN empty to keep the current one." : "Choose a PIN (at least 4 digits). You'll need it to open Settings.";
+    ? L("Key saved ✓. Leave this empty to keep it, or paste a new key to replace it.", "Đã lưu khoá ✓. Để trống để giữ khoá cũ, hoặc dán khoá mới để thay.")
+    : L("No key saved yet.", "Chưa có khoá nào được lưu.");
+  $("pinState").textContent = pin
+    ? L("Leave the PIN empty to keep the current one.", "Để trống mã PIN để giữ mã hiện tại.")
+    : L("Choose a PIN (at least 4 digits). You'll need it to open Settings.", "Chọn mã PIN (ít nhất 4 số). Cần mã này để mở Cài đặt.");
   $("pinNew").value = $("pinRepeat").value = "";
   $("unlock").hidden = true;
   $("settings").hidden = false;
@@ -79,7 +82,7 @@ async function tryUnlock() {
     return openSettings();
   }
   failedTries++;
-  $("unlockError").textContent = "Wrong PIN.";
+  $("unlockError").textContent = L("Wrong PIN.", "Sai mã PIN.");
   // Slow down guessing.
   $("unlockBtn").disabled = true;
   setTimeout(() => ($("unlockBtn").disabled = false), Math.min(30000, 1000 * 2 ** failedTries));
@@ -89,9 +92,9 @@ const EXPEDIA = "apps.expediapartnercentral.com";
 const TRIPADVISOR = new Set(["www.tripadvisor.com", "www.tripadvisor.com.vn"]); // English and Vietnamese
 // Guest messages pages: which one a URL is, or null.
 const INBOXES = {
-  "booking-inbox": { name: "Booking.com messages", script: "content-booking-inbox.js" },
-  "agoda-inbox": { name: "Agoda messages", script: "content-agoda-inbox.js" },
-  "expedia-inbox": { name: "Expedia messages", script: "content-expedia-inbox.js" },
+  "booking-inbox": { name: "Booking.com messages", vi: "Tin nhắn Booking.com", script: "content-booking-inbox.js" },
+  "agoda-inbox": { name: "Agoda messages", vi: "Tin nhắn Agoda", script: "content-agoda-inbox.js" },
+  "expedia-inbox": { name: "Expedia messages", vi: "Tin nhắn Expedia", script: "content-expedia-inbox.js" },
 };
 const inboxOf = (url) => {
   try {
@@ -124,23 +127,23 @@ const goToLinks = (url) => {
       const id = u.pathname.match(/\/app\/.*\/(\d+)(?:\/|$)/)?.[1];
       return id
         ? [
-            { url: `https://portal.agoda.com/mldc/en-us/app/setting/review/${id}`, label: "Go to Agoda Guest reviews" },
-            { url: `https://portal.agoda.com/mldc/en-us/app/hermes/inbox/ycs/${id}`, label: "Go to Agoda Guest messages" },
+            { url: `https://portal.agoda.com/mldc/en-us/app/setting/review/${id}`, label: L("Go to Agoda Guest reviews", "Mở đánh giá Agoda") },
+            { url: `https://portal.agoda.com/mldc/en-us/app/hermes/inbox/ycs/${id}`, label: L("Go to Agoda Guest messages", "Mở tin nhắn Agoda") },
           ]
         : [];
     }
     if (TRIPADVISOR.has(u.hostname)) {
       // Owner pages carry the property as ?locationId=… or …-d1234567-… in the path.
       const id = u.searchParams.get("locationId") || u.pathname.match(/-d(\d+)-/)?.[1];
-      return id ? [{ url: `https://${u.hostname}/reviews?locationId=${id}&screen=allreviews`, label: "Go to Tripadvisor reviews" }] : [];
+      return id ? [{ url: `https://${u.hostname}/reviews?locationId=${id}&screen=allreviews`, label: L("Go to Tripadvisor reviews", "Mở đánh giá Tripadvisor") }] : [];
     }
     if (u.hostname === EXPEDIA) {
       // Partner Central pages carry the property as ?htid=… or ?propertyId=….
       const id = u.searchParams.get("propertyId") || u.searchParams.get("htid");
       return id
         ? [
-            { url: `https://${EXPEDIA}/supply/reviews/post-stay-reviews?propertyId=${id}`, label: "Go to Expedia Reviews" },
-            { url: `https://${EXPEDIA}/supply/inbox?propertyId=${id}`, label: "Go to Expedia Messages" },
+            { url: `https://${EXPEDIA}/supply/reviews/post-stay-reviews?propertyId=${id}`, label: L("Go to Expedia Reviews", "Mở đánh giá Expedia") },
+            { url: `https://${EXPEDIA}/supply/inbox?propertyId=${id}`, label: L("Go to Expedia Messages", "Mở tin nhắn Expedia") },
           ]
         : [];
     }
@@ -155,7 +158,7 @@ const goToLinks = (url) => {
       r.searchParams.set("ses", ses);
       return { url: r.toString(), label };
     };
-    return [page("reviews.html", "Go to Booking.com Guest Reviews"), page("messaging/inbox.html", "Go to Booking.com Messages")];
+    return [page("reviews.html", L("Go to Booking.com Guest Reviews", "Mở đánh giá Booking.com")), page("messaging/inbox.html", L("Go to Booking.com Messages", "Mở tin nhắn Booking.com"))];
   } catch {
     return [];
   }
@@ -185,7 +188,7 @@ async function refreshPageState() {
   $("trainBot").disabled = busy || !!message?.trained;
   if (inbox) {
     $("notOnPage").hidden = true;
-    $("siteName").textContent = INBOXES[inbox].name;
+    $("siteName").textContent = L(INBOXES[inbox].name, INBOXES[inbox].vi);
     return { tab, onPage: false, inbox };
   }
   const pageSite = tab ? siteOf(tab.url || "") : null;
@@ -209,8 +212,8 @@ async function refreshPageState() {
       return button;
     }),
   );
-  $("fill").textContent = ONE_AT_A_TIME.has(site) ? "Fill draft" : "Fill this page";
-  $("siteName").textContent = onPage ? `${SITES[site].name} reviews` : "Laluna Assistant";
+  $("fill").textContent = ONE_AT_A_TIME.has(site) ? FILL_ONE() : FILL_PAGE();
+  $("siteName").textContent = onPage ? L(`${SITES[site].name} reviews`, `Đánh giá ${SITES[site].name}`) : "Laluna Assistant";
   $("scan").disabled = busy || !onPage;
   $("fill").disabled = busy || !onPage || !Object.keys(reviews).length;
   $("nextDrafts").disabled = busy || !onPage || !Object.keys(reviews).length;
@@ -230,7 +233,7 @@ $("goToGoogle").addEventListener("click", async () => {
 async function onReviewsPage() {
   const { tab, onPage } = await refreshPageState();
   if (!onPage) {
-    status("Open the reviews page of Booking.com, Google, Agoda, Tripadvisor or Expedia first.", true);
+    status(L("Open the reviews page of Booking.com, Google, Agoda, Tripadvisor or Expedia first.", "Hãy mở trang đánh giá của Booking.com, Google, Agoda, Tripadvisor hoặc Expedia trước."), true);
     return null;
   }
   await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: [SITES[site].script] });
@@ -250,7 +253,7 @@ const parked = {}; // inbox → { message, steer }
 async function onInbox() {
   const { tab, inbox } = await refreshPageState();
   if (!inbox) {
-    status("Open the guest messages page of Booking.com, Agoda or Expedia first.", true);
+    status(L("Open the guest messages page of Booking.com, Agoda or Expedia first.", "Hãy mở trang tin nhắn của khách trên Booking.com, Agoda hoặc Expedia trước."), true);
     return null;
   }
   await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: [INBOXES[inbox].script] });
@@ -265,42 +268,48 @@ async function askInbox(tab, msg) {
 function renderMessage() {
   $("msgResult").hidden = !message;
   if (!message) return;
-  $("msgGuest").textContent = message.guest || "Guest";
-  $("msgMeta").textContent = message.ref ? `Booking ${message.ref}` : "";
+  $("msgGuest").textContent = message.guest || L("Guest", "Khách");
+  $("msgMeta").textContent = message.ref ? L(`Booking ${message.ref}`, `Đặt phòng ${message.ref}`) : "";
   $("msgDraft").value = message.text;
-  $("msgCount").textContent = `${message.text.length} characters`;
+  $("msgCount").textContent = chars(message.text.length);
   $("todo").replaceChildren(...message.todo.map((t) => el("li", { textContent: t })));
   $("todoBox").hidden = !message.todo.length;
 }
 $("msgDraft").addEventListener("input", () => {
   if (!message) return;
   message.text = $("msgDraft").value;
-  $("msgCount").textContent = `${message.text.length} characters`;
+  $("msgCount").textContent = chars(message.text.length);
 });
 
 async function fillMessage(tab, replace = "") {
   const result = await askInbox(tab, { type: "fill", text: message.text, ref: message.ref, replace });
   if (result.otherConversation)
-    return status(`This draft is for ${message.guest || "another guest"}: open that conversation, or press Draft reply for this one.`, true);
-  if (result.notEmpty) return status("The reply box on the page already has text: clear it, then press “Fill reply box”.", true);
+    return status(
+      L(
+        `This draft is for ${message.guest || "another guest"}: open that conversation, or press Draft reply for this one.`,
+        `Bản nháp này dành cho ${message.guest || "một khách khác"}: hãy mở cuộc trò chuyện đó, hoặc bấm “Soạn trả lời” cho cuộc trò chuyện này.`,
+      ),
+      true,
+    );
+  if (result.notEmpty) return status(L("The reply box on the page already has text: clear it, then press “Fill reply box”.", "Ô trả lời trên trang đã có chữ: hãy xoá đi, rồi bấm “Điền vào ô trả lời”."), true);
   message.filled = message.text;
   status(
     (message.todo.length
-      ? "Filled the reply box. Do the to-do items first, check the text, then press Send."
-      : "Filled the reply box. Check the text, then press Send.") + (result.note ? ` ${result.note}` : ""),
+      ? L("Filled the reply box. Do the to-do items first, check the text, then press Send.", "Đã điền vào ô trả lời. Làm các việc cần làm trước, kiểm tra nội dung, rồi bấm Gửi.")
+      : L("Filled the reply box. Check the text, then press Send.", "Đã điền vào ô trả lời. Kiểm tra nội dung, rồi bấm Gửi.")) + (result.note ? ` ${result.note}` : ""),
   );
 }
 
 // redraft: true when "Redraft" was pressed, so the staff note and the previous draft are used.
 async function draftMessage(redraft = false) {
-  if (!settings.apiKey) return status("Not set up yet: ask your manager to add the DeepSeek key.", true);
+  if (!settings.apiKey) return status(L("Not set up yet: ask your manager to add the DeepSeek key.", "Chưa được cài đặt: nhờ quản lý thêm khoá DeepSeek."), true);
   const tab = await onInbox();
   if (!tab) return;
   setBusy(true);
   try {
     const before = message; // this inbox's draft when the button was pressed
     const previous = before?.filled || ""; // the draft this panel last put in the box
-    status("Reading the conversation…");
+    status(L("Reading the conversation…", "Đang đọc cuộc trò chuyện…"));
     const convo = await askInbox(tab, { type: "read" });
     // The team's "Train Bot" examples. If Supabase can't be reached, draft without them.
     let examples = [];
@@ -308,9 +317,9 @@ async function draftMessage(redraft = false) {
     try {
       examples = await loadExamples(settings);
     } catch (e) {
-      examplesNote = ` (The bot's saved examples could not be loaded: ${e.message})`;
+      examplesNote = L(` (The bot's saved examples could not be loaded: ${e.message})`, ` (Không tải được các ví dụ đã dạy Bot: ${tr(e.message)})`);
     }
-    status("Drafting…");
+    status(L("Drafting…", "Đang soạn…"));
     const sameConversation = !!before && convo.ref === before.ref;
     if (!sameConversation && shownInbox === tab.inbox) $("msgSteer").value = ""; // the note was for another guest
     const steer = redraft && sameConversation ? { instruction: $("msgSteer").value.trim(), previous: before.text } : {};
@@ -320,15 +329,23 @@ async function draftMessage(redraft = false) {
     if (shownInbox !== tab.inbox) {
       // The staff switched to the other inbox while it was drafting: keep it for when they come back.
       parked[tab.inbox] = { message: draft, steer: "" };
-      return status(`The draft for ${draft.guest || "the guest"} is ready on the other inbox's tab.`);
+      return status(L(`The draft for ${draft.guest || "the guest"} is ready on the other inbox's tab.`, `Bản nháp cho ${draft.guest || "khách"} đã xong, ở tab hộp thư kia.`));
     }
     message = draft;
     renderMessage();
     status(
-      `Draft ready below${examples.length ? `, using ${examples.length} saved example(s)` : ""}. Check it, then press “Fill reply box” to put it on the page.${examplesNote}`,
+      L(
+        `Draft ready below${examples.length ? `, using ${examples.length} saved example(s)` : ""}. Check it, then press “Fill reply box” to put it on the page.`,
+        `Bản nháp đã xong ở bên dưới${examples.length ? `, có dùng ${examples.length} ví dụ đã dạy` : ""}. Kiểm tra, rồi bấm “Điền vào ô trả lời” để đưa lên trang.`,
+      ) + examplesNote,
     );
     if (!settings.guideline?.trim())
-      status(`${$("status").textContent} No hotel guideline is set up yet, so facts about the hotel may be missing: ask your manager to add it in Settings.`);
+      status(
+        `${$("status").textContent} ${L(
+          "No hotel guideline is set up yet, so facts about the hotel may be missing: ask your manager to add it in Settings.",
+          "Chưa có thông tin khách sạn nên bản nháp có thể thiếu thông tin: nhờ quản lý thêm trong Cài đặt.",
+        )}`,
+      );
   } catch (e) {
     status(e.message, true);
   } finally {
@@ -340,17 +357,22 @@ async function draftMessage(redraft = false) {
 $("trainBot").addEventListener("click", async () => {
   if (!message?.convo) return;
   if (!examplesConfigured(settings))
-    return status("Train Bot is not set up yet: ask your manager to add the configuration.", true);
+    return status(L("Train Bot is not set up yet: ask your manager to add the configuration.", "Dạy Bot chưa được cài đặt: nhờ quản lý thêm cấu hình."), true);
   const reply = $("msgDraft").value.trim();
-  if (!reply) return status("The draft is empty: nothing to learn from.", true);
+  if (!reply) return status(L("The draft is empty: nothing to learn from.", "Bản nháp đang trống: không có gì để Bot học."), true);
   setBusy(true);
   try {
-    status("Removing personal details…");
+    status(L("Removing personal details…", "Đang xoá thông tin cá nhân…"));
     const example = await generalizeExample(message.convo, reply, settings);
-    status("Saving…");
+    status(L("Saving…", "Đang lưu…"));
     await saveExample(settings, { ...example, createdBy: $("trainerName").value.trim() });
     message.trained = true;
-    status(`Saved. From now on the bot answers like this.\nGuest: ${example.question}\nHotel: ${example.answer}`);
+    status(
+      L(
+        `Saved. From now on the bot answers like this.\nGuest: ${example.question}\nHotel: ${example.answer}`,
+        `Đã lưu. Từ giờ Bot sẽ trả lời như thế này.\nKhách: ${example.question}\nKhách sạn: ${example.answer}`,
+      ),
+    );
   } catch (e) {
     status(e.message, true);
   } finally {
@@ -388,7 +410,7 @@ chrome.runtime.onMessage.addListener((msg) => {
 
 // ---------- UI ----------
 function status(message, isError = false) {
-  $("status").textContent = message;
+  $("status").textContent = tr(message);
   $("status").classList.toggle("error", isError);
 }
 function setBusy(value) {
@@ -408,14 +430,14 @@ function render() {
   const items = Object.values(reviews).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
   $("empty").hidden = items.length > 0;
   for (const r of items) {
-    const box = el("textarea", { value: r.draft || "", placeholder: r.error ? "" : "Drafting…" });
+    const box = el("textarea", { value: r.draft || "", placeholder: r.error ? "" : L("Drafting…", "Đang soạn…") });
     box.addEventListener("input", () => {
       r.draft = box.value;
-      count.textContent = `${box.value.length} characters`;
+      count.textContent = chars(box.value.length);
       saveReviews();
     });
-    const count = el("span", { className: "hint", textContent: `${(r.draft || "").length} characters` });
-    const redraft = el("button", { textContent: "Redraft" });
+    const count = el("span", { className: "hint", textContent: chars((r.draft || "").length) });
+    const redraft = el("button", { textContent: L("Redraft", "Soạn lại") });
     redraft.addEventListener("click", () => draftOne(r, true));
 
     list.append(
@@ -430,18 +452,18 @@ function render() {
             textContent: r.platform === "tripadvisor" ? `${r.score}●` : r.scale === 5 ? `${r.score}★` : r.score,
           }),
           el("span", { className: "who", textContent: `${r.guest}${r.country ? `, ${r.country}` : ""}` }),
-          el("span", { className: "meta", textContent: `${r.date}${r.brand ? ` · ${r.brand}` : ""}${r.lang ? ` · ${r.lang}` : ""}${r.page ? ` · page ${r.page}` : ""}` }),
+          el("span", { className: "meta", textContent: `${r.date}${r.brand ? ` · ${r.brand}` : ""}${r.lang ? ` · ${r.lang}` : ""}${r.page ? ` · ${L("page", "trang")} ${r.page}` : ""}` }),
         ),
         el(
           "div",
           { className: "review" },
           r.title ? el("div", { className: "t", textContent: r.title }) : null,
           r.liked ? el("div", { textContent: r.scale === 5 || r.platform === "agoda" || r.platform === "expedia" ? r.liked : `☺ ${r.liked}` }) : null,
-          r.translation ? el("div", { className: "hint", textContent: `Google translation: ${r.translation}` }) : null,
+          r.translation ? el("div", { className: "hint", textContent: `${L("Google translation", "Google dịch")}: ${r.translation}` }) : null,
           r.disliked ? el("div", { className: "neg", textContent: `☹ ${r.disliked}` }) : null,
         ),
         box,
-        r.error ? el("div", { className: "err", textContent: r.error }) : null,
+        r.error ? el("div", { className: "err", textContent: tr(r.error) }) : null,
         el("div", { className: "row" }, redraft, count),
       ),
     );
@@ -472,7 +494,7 @@ async function draftAll(items) {
   const worker = async () => {
     while (queue.length) {
       const r = queue.shift();
-      status(`Drafting ${++started} of ${total}…`);
+      status(L(`Drafting ${++started} of ${total}…`, `Đang soạn ${started}/${total}…`));
       await draftOne(r);
     }
   };
@@ -481,7 +503,7 @@ async function draftAll(items) {
 
 // ---------- buttons ----------
 $("scan").addEventListener("click", async () => {
-  if (!settings.apiKey) return status("Not set up yet: ask your manager to add the DeepSeek key.", true);
+  if (!settings.apiKey) return status(L("Not set up yet: ask your manager to add the DeepSeek key.", "Chưa được cài đặt: nhờ quản lý thêm khoá DeepSeek."), true);
   const tab = await onReviewsPage();
   if (!tab) return;
   setBusy(true);
@@ -504,9 +526,14 @@ $("scan").addEventListener("click", async () => {
 
     const failed = Object.values(reviews).filter((r) => r.error).length;
     status(
-      `${found.length} unanswered review(s) since ${since.toLocaleDateString()}` +
-        (skippedNoText ? `, ${skippedNoText} without text skipped` : "") +
-        (failed ? `. ${failed} draft(s) failed: see below.` : `. Check the drafts, then press “${$("fill").textContent}”.`),
+      L(
+        `${found.length} unanswered review(s) since ${since.toLocaleDateString()}` +
+          (skippedNoText ? `, ${skippedNoText} without text skipped` : "") +
+          (failed ? `. ${failed} draft(s) failed: see below.` : `. Check the drafts, then press “${$("fill").textContent}”.`),
+        `${found.length} đánh giá chưa trả lời từ ${since.toLocaleDateString("vi-VN")}` +
+          (skippedNoText ? `, bỏ qua ${skippedNoText} đánh giá không có nội dung` : "") +
+          (failed ? `. ${failed} bản nháp bị lỗi: xem bên dưới.` : `. Kiểm tra các bản nháp, rồi bấm “${$("fill").textContent}”.`),
+      ),
       failed > 0,
     );
   } catch (e) {
@@ -528,6 +555,13 @@ function pendingDrafts() {
   return drafts;
 }
 const sendButton = () => ({ google: "Post reply", agoda: "Submit reply", tripadvisor: "Submit", expedia: "Submit" })[site] || "Send";
+// In Vietnamese, the page's button with the name a Vietnamese page gives it.
+const sendButtonVi = () =>
+  ({ google: "“Post reply” (“Đăng trả lời”)", agoda: "“Submit reply” (“Gửi câu trả lời”)", tripadvisor: "“Submit” (“Gửi”)", expedia: "“Submit” (“Gửi”)" })[site] ||
+  "“Send”";
+const FILL_ONE = () => L("Fill draft", "Điền bản nháp");
+const FILL_PAGE = () => L("Fill this page", "Điền trang này");
+const chars = (n) => L(`${n} characters`, `${n} ký tự`);
 // Agoda: the reply language for its picker, per review.
 function pendingLangs() {
   const langs = {};
@@ -537,28 +571,40 @@ function pendingLangs() {
 // Agoda and Tripadvisor fill one review at a time.
 function oneFilledMessage({ guest, languageSet }) {
   const left = Object.values(reviews).filter((r) => r.draft && !r.answered).length - 1;
-  return (
+  return L(
     `Opened ${guest ? `${guest}'s review` : "the review"} and filled the reply` +
-    (languageSet === false ? " (set the Reply language yourself)" : "") +
-    (site === "expedia"
-      ? `. Check it, tick “I have not included any of the traveler's personal information”, and press Submit.`
-      : `. Check it and press ${sendButton()}.`) +
-    (left > 0 ? ` Then press “Fill draft” for the next one.` : "")
+      (languageSet === false ? " (set the Reply language yourself)" : "") +
+      (site === "expedia"
+        ? `. Check it, tick “I have not included any of the traveler's personal information”, and press Submit.`
+        : `. Check it and press ${sendButton()}.`) +
+      (left > 0 ? ` Then press “Fill draft” for the next one.` : ""),
+    `Đã mở đánh giá của ${guest || "khách"} và điền trả lời` +
+      (languageSet === false ? " (hãy tự chọn Ngôn ngữ của câu trả lời)" : "") +
+      (site === "expedia"
+        ? `. Kiểm tra, đánh dấu ô xác nhận không có thông tin cá nhân của khách, rồi bấm ${sendButtonVi()}.`
+        : `. Kiểm tra rồi bấm ${sendButtonVi()}.`) +
+      (left > 0 ? ` Sau đó bấm “Điền bản nháp” cho đánh giá tiếp theo.` : ""),
   );
 }
 
 $("nextDrafts").addEventListener("click", async () => {
   const drafts = pendingDrafts();
-  if (!Object.keys(drafts).length) return status("No drafts waiting.");
+  if (!Object.keys(drafts).length) return status(L("No drafts waiting.", "Không có bản nháp nào đang chờ."));
   const tab = await onReviewsPage();
   if (!tab) return;
   setBusy(true);
   try {
-    status("Looking for the next page with drafts…");
+    status(L("Looking for the next page with drafts…", "Đang tìm trang tiếp theo có bản nháp…"));
     const maxPage = Math.max(1, ...Object.values(reviews).filter((r) => drafts[r.id]).map((r) => r.page || 1));
     const result = await ask(tab, { type: "nextDrafts", drafts, langs: pendingLangs(), maxPage, since: lookBackStart().getTime(), from: settings.hotelName });
     if (result.unsent)
-      return status(`A reply on this page has text that isn't sent yet: press ${sendButton()} (or clear it) first.`, true);
+      return status(
+        L(
+          `A reply on this page has text that isn't sent yet: press ${sendButton()} (or clear it) first.`,
+          `Một ô trả lời trên trang này có chữ chưa gửi: hãy bấm ${sendButtonVi()} (hoặc xoá đi) trước.`,
+        ),
+        true,
+      );
     const { filled, answered, where } = result;
     for (const id of answered) if (reviews[id]) reviews[id].answered = true;
     await saveReviews();
@@ -567,11 +613,17 @@ $("nextDrafts").addEventListener("click", async () => {
     status(
       filled
         ? ONE_AT_A_TIME.has(site)
-          ? `Moved to ${where}. ${oneFilledMessage(result)}`
-          : `Moved to ${where} and filled ${filled} reply box(es). Read each one and press ${sendButton()} on the page.`
+          ? `${L("Moved to", "Đã chuyển đến")} ${where.replace(/^page/, L("page", "trang"))}. ${oneFilledMessage(result)}`
+          : L(
+              `Moved to ${where} and filled ${filled} reply box(es). Read each one and press ${sendButton()} on the page.`,
+              `Đã chuyển đến ${where.replace(/^page/, "trang")} và điền ${filled} ô trả lời. Đọc từng ô rồi bấm ${sendButtonVi()} trên trang.`,
+            )
         : left
-          ? "No other page has drafts waiting. The rest may be on this page: press “Fill this page”, or run “Find & draft” again."
-          : "All drafts are done.",
+          ? L(
+              "No other page has drafts waiting. The rest may be on this page: press “Fill this page”, or run “Find & draft” again.",
+              "Không còn trang nào khác có bản nháp. Số còn lại có thể ở trang này: bấm “Điền trang này”, hoặc bấm lại “Tìm và soạn”.",
+            )
+          : L("All drafts are done.", "Đã xong tất cả bản nháp."),
     );
   } catch (e) {
     status(e.message, true);
@@ -592,16 +644,20 @@ $("fill").addEventListener("click", async () => {
     await saveReviews();
     render();
     const elsewhere = Object.values(reviews).filter((r) => !r.answered && !onPage.includes(r.id)).length;
-    if (result.busy) return status("A review is open with a reply in it: submit it or close it first.", true);
+    if (result.busy) return status(L("A review is open with a reply in it: submit it or close it first.", "Đang có một đánh giá mở với câu trả lời chưa gửi: hãy gửi hoặc đóng nó trước."), true);
     status(
       filled && ONE_AT_A_TIME.has(site)
         ? oneFilledMessage(result)
         : filled
-        ? `Filled ${filled} reply box(es). Read each one and press ${sendButton()} on the page.` +
-            (elsewhere ? ` ${elsewhere} more are on other pages: after posting, press “Next page with drafts”.` : "")
+        ? L(
+            `Filled ${filled} reply box(es). Read each one and press ${sendButton()} on the page.` +
+              (elsewhere ? ` ${elsewhere} more are on other pages: after posting, press “Next page with drafts”.` : ""),
+            `Đã điền ${filled} ô trả lời. Đọc từng ô rồi bấm ${sendButtonVi()} trên trang.` +
+              (elsewhere ? ` Còn ${elsewhere} đánh giá ở các trang khác: sau khi đăng, bấm “Trang tiếp theo có bản nháp”.` : ""),
+          )
         : elsewhere
-          ? "None of the drafted reviews are on this page. Press “Next page with drafts”."
-          : "Nothing to fill.",
+          ? L("None of the drafted reviews are on this page. Press “Next page with drafts”.", "Không có đánh giá nào đã soạn ở trang này. Bấm “Trang tiếp theo có bản nháp”.")
+          : L("Nothing to fill.", "Không có gì để điền."),
     );
   } catch (e) {
     status(e.message, true);
@@ -625,8 +681,8 @@ $("lockBtn").addEventListener("click", lockSettings);
 $("saveSettings").addEventListener("click", async () => {
   const newPin = $("pinNew").value;
   if (newPin || !pin) {
-    if (!/^\d{4,}$/.test(newPin)) return status("The PIN must be at least 4 digits.", true);
-    if (newPin !== $("pinRepeat").value) return status("The two PINs don't match.", true);
+    if (!/^\d{4,}$/.test(newPin)) return status(L("The PIN must be at least 4 digits.", "Mã PIN phải có ít nhất 4 số."), true);
+    if (newPin !== $("pinRepeat").value) return status(L("The two PINs don't match.", "Hai mã PIN không khớp."), true);
   }
   const next = { ...settings };
   for (const f of SETTING_FIELDS) {
@@ -644,9 +700,27 @@ $("saveSettings").addEventListener("click", async () => {
   settings = next;
   if (save.pin) pin = save.pin;
   lockSettings();
-  status(settings.apiKey ? "Settings saved and locked." : "Saved and locked, but there is still no DeepSeek key.");
+  status(settings.apiKey ? L("Settings saved and locked.", "Đã lưu và khoá cài đặt.") : L("Saved and locked, but there is still no DeepSeek key.", "Đã lưu và khoá, nhưng vẫn chưa có khoá DeepSeek."));
+});
+
+// Language of the panel: chosen on this computer, or Chrome's own until then. Anyone can change it.
+async function applyLanguage(value) {
+  setLang(value);
+  $("lang").value = getLang();
+  translatePage();
+  render();
+  renderMessage();
+  if ($("status").classList.contains("error") || $("status").textContent) status("");
+  await refreshPageState();
+}
+$("lang").addEventListener("change", () => {
+  chrome.storage.local.set({ lang: $("lang").value });
+  applyLanguage($("lang").value);
 });
 
 await load();
+setLang((await chrome.storage.local.get("lang")).lang || defaultLang());
+$("lang").value = getLang();
+translatePage();
 render();
 await refreshPageState();

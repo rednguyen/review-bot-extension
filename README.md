@@ -38,8 +38,12 @@ reviews tab.
 
 Every page works whether the site shows it in English or in Vietnamese (a Vietnamese Chrome often
 gets Vietnamese pages). Nothing to set: the extension recognises both. Tripadvisor's Vietnamese site
-is a separate address, tripadvisor.com.vn, with its own sign-in; it works there too. The side panel
-itself stays in English, so a button it names (“press Submit”) may read “Gửi” on the page.
+is a separate address, tripadvisor.com.vn, with its own sign-in; it works there too.
+
+The side panel can be in English or Vietnamese: the picker at the top (next to Settings). It starts in
+Chrome's language and remembers the choice on that computer; anyone can change it, no PIN needed.
+Replies to guests are not affected: they are always written in the guest's language. In Vietnamese
+the panel names the page's buttons both ways, e.g. “Submit” (“Gửi”).
 
 ## Use: Booking.com
 
@@ -209,10 +213,11 @@ no name → "Guest"; Tripadvisor: see above; Expedia reviews: always "Valued Gue
 
 | File | What it does |
 | --- | --- |
-| `manifest.json` | Chrome Manifest V3; access to admin.booking.com, business.google.com, portal.agoda.com, www.tripadvisor.com, apps.expediapartnercentral.com, api.deepseek.com and *.supabase.co only |
+| `manifest.json` | Chrome Manifest V3; access to admin.booking.com, business.google.com, portal.agoda.com, www.tripadvisor.com, www.tripadvisor.com.vn, apps.expediapartnercentral.com, api.deepseek.com and *.supabase.co only |
 | `background.js` | Opens the side panel when the icon is clicked |
 | `sidepanel.html/css/js` | The panel: settings, Find & draft, the draft list, Fill this page |
 | `prompt.js` | The DeepSeek prompt and API call |
+| `i18n.js` | The panel's words in English and Vietnamese (the language picker) |
 | `content-booking.js` | Injected into the Booking.com reviews page: reads review cards, walks the pages, fills reply boxes |
 | `content-google.js` | The same for Google Business Profile Manager's reviews page |
 | `content-agoda.js` | The same for Agoda Partner Portal's Guest reviews page (one pop-up at a time) |
