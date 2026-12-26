@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Laluna Assistant",
-  "version": "0.12.0",
+  "version": "0.12.1",
   "description": "Drafts replies to unanswered guest reviews on Booking.com, Google, Agoda, Tripadvisor and Expedia, and to Booking.com, Agoda, Expedia, WhatsApp and Freshdesk guest messages, with DeepSeek. You review each draft and send it yourself.",
   "permissions": ["sidePanel", "storage", "scripting", "activeTab"],
   "host_permissions": ["https://admin.booking.com/*", "https://business.google.com/*", "https://portal.agoda.com/*", "https://www.tripadvisor.com/*", "https://www.tripadvisor.com.vn/*", "https://apps.expediapartnercentral.com/*", "https://web.whatsapp.com/*", "https://*.freshdesk.com/*", "https://api.deepseek.com/*", "https://*.supabase.co/*"],

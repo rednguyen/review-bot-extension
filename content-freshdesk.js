@@ -103,6 +103,10 @@
   async function fill({ text, ref, replace }) {
     if (ref && ticketRef() !== ref) return { otherConversation: true };
     let box = editor();
+    // Only Freshdesk's Reply box goes to the guest. A Note or Forward box looks the same inside:
+    // tell staff to close it rather than put the reply there.
+    if (box && !box.closest('.ticket__editor-reply, [data-test-id="reply-action"]'))
+      throw new Error("A Note or Forward box is open: close it (Cancel), then press “Fill reply box” again.");
     if (!box) {
       const reply = document.querySelector('[data-test-id="ticket-action-reply-top"], [data-test-id="ticket-action-reply"]');
       if (!reply) throw new Error("Freshdesk's Reply button was not found. Reload the page and try again.");

@@ -89,6 +89,7 @@ const MESSAGES = [
   [/The guest hasn't written anything in this chat yet \(or the messages are not loaded: scroll up in the chat a little\)\./, "Khách chưa viết gì trong cuộc trò chuyện này (hoặc tin nhắn chưa tải: hãy cuộn lên một chút)."],
   [/Open the chat first\./, "Hãy mở cuộc trò chuyện trước."],
   [/WhatsApp did not take the text\. Click in the message box and try again\./, "WhatsApp không nhận nội dung. Bấm vào ô tin nhắn rồi thử lại."],
+  [/A Note or Forward box is open: close it \(Cancel\), then press “Fill reply box” again\./, "Đang mở ô Ghi chú (Note) hoặc Chuyển tiếp (Forward): hãy đóng nó (Cancel), rồi bấm “Điền vào ô trả lời” lần nữa."],
   [/Open a ticket first: click a ticket in the list\./, "Hãy mở một ticket trước: bấm vào một ticket trong danh sách."],
   [/The guest hasn't written in this ticket yet\./, "Khách chưa viết gì trong ticket này."],
   [/Freshdesk's Reply button was not found\. Reload the page and try again\./, "Không tìm thấy nút Reply của Freshdesk. Hãy tải lại trang rồi thử lại."],
