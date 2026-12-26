@@ -169,7 +169,14 @@ function messageUserPrompt(c, steer = {}) {
 // steer (Redraft): { instruction: what the staff want the reply to say, previous: the last draft }.
 // examples: the "Train Bot" examples from Supabase.
 export async function draftMessageReply(conversation, settings, steer = {}, examples = []) {
-  let system = messageSystemPrompt(settings, examples, conversation.platform);
+  let system = messageSystemPrompt(settings, examples, conversation.platform === "Freshdesk" ? "Freshdesk (email)" : conversation.platform);
+  // Freshdesk: the reply template already ends with closing lines ("Should you have any
+  // questions…", "We look forward to welcoming you…") and the agent's signature.
+  if (conversation.signoffOnPage)
+    system = system.replace(
+      "- No links,",
+      `- The email template already ends with closing lines (inviting further questions, looking forward to welcoming the guest) and the signature: do not write closing lines like these.\n- No links,`,
+    );
   if (!conversation.guest)
     system = system.replace(
       'Answer in JSON: {"reply"',
@@ -191,7 +198,8 @@ export async function draftMessageReply(conversation, settings, steer = {}, exam
     // Not JSON after all: use the whole answer as the reply.
   }
   if (!reply) throw new Error("DeepSeek returned an empty reply.");
-  return { text: wrap(settings, firstName(conversation.guest || name), reply), todo, name };
+  const signoff = conversation.signoffOnPage ? { ...settings, signature: "" } : settings;
+  return { text: wrap(signoff, firstName(conversation.guest || name), reply), todo, name };
 }
 
 // "anna" → "Anna", "John Smith" → "John", "Maria K" → "Maria"; no name → "Guest".

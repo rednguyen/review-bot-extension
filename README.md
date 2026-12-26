@@ -204,6 +204,20 @@ WhatsApp can ban numbers that send automatically. WhatsApp has no booking detail
 is in the chat. If the guest's older messages are missing, scroll up in the chat a little and draft again.
 WhatsApp Web changes its page now and then; if drafting stops finding the chat, `content-whatsapp.js` needs updating.
 
+## Use: Freshdesk email
+
+1. Open the hotel's Freshdesk in Chrome, signed in, and click a ticket. The panel shows **Freshdesk email**.
+2. Press **Draft reply**, check the draft (Redraft with a note if needed), then **Fill reply box**.
+3. The extension opens Freshdesk's **Reply** box and puts the draft in place of the template's "Hi …," line.
+   Freshdesk's own closing lines and your signature stay below it, so the draft has no sign-off of its own.
+4. Check the email in Freshdesk and press Send yourself.
+
+The extension reads the ticket's emails (it opens the folded older ones; private notes are left out) and fills
+the reply box: it never clicks Send. If the reply box already has your own text in it, it is left alone: clear
+it first. Freshdesk often shows only the first part of the guest's email address as their name; then the bot
+looks for the name in the emails. If drafting stops working after a Freshdesk update, `content-freshdesk.js`
+needs updating.
+
 ## Translate
 
 The **Translate** box at the top of the panel (**Dịch** in Vietnamese) works on any page. Press it to open it, paste any text in any language, and press **Translate** (or Ctrl+Enter) to get it in Vietnamese. Then use **Copy** to take the result. DeepSeek does the translation with the same key, so nobody needs Google Translate. Nothing is put on the page.
@@ -247,6 +261,7 @@ no name → "Guest"; Tripadvisor: see above; Expedia reviews: always "Valued Gue
 | `content-expedia.js` | The same for Expedia Partner Central's Post-stay review page (one Respond sheet at a time) |
 | `content-expedia-inbox.js` | The same for Expedia Partner Central's Messages (an open conversation) |
 | `content-whatsapp.js` | The same for WhatsApp Web: reads the open chat and fills the message box (never sends) |
+| `content-freshdesk.js` | The same for a Freshdesk ticket: reads the emails and fills the reply box (never sends) |
 
 ## Notes
 

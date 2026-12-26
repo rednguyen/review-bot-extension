@@ -96,6 +96,7 @@ const INBOXES = {
   "agoda-inbox": { name: "Agoda messages", vi: "Tin nhắn Agoda", script: "content-agoda-inbox.js" },
   "expedia-inbox": { name: "Expedia messages", vi: "Tin nhắn Expedia", script: "content-expedia-inbox.js" },
   "whatsapp-inbox": { name: "WhatsApp messages", vi: "Tin nhắn WhatsApp", script: "content-whatsapp.js" },
+  "freshdesk-inbox": { name: "Freshdesk email", vi: "Email Freshdesk", script: "content-freshdesk.js" },
 };
 const inboxOf = (url) => {
   try {
@@ -105,6 +106,8 @@ const inboxOf = (url) => {
     // The message list (/supply/inbox) and an open conversation (/lodging/conversations/…).
     if (u.hostname === EXPEDIA && (u.pathname.startsWith("/supply/inbox") || u.pathname.startsWith("/lodging/conversations/"))) return "expedia-inbox";
     if (u.hostname === "web.whatsapp.com") return "whatsapp-inbox";
+    // Any Freshdesk agent page (the ticket list too, so the panel can say "open a ticket").
+    if (u.hostname.endsWith(".freshdesk.com") && u.pathname.startsWith("/a/")) return "freshdesk-inbox";
   } catch {}
   return null;
 };
@@ -256,7 +259,7 @@ const parked = {}; // inbox → { message, steer }
 async function onInbox() {
   const { tab, inbox } = await refreshPageState();
   if (!inbox) {
-    status(L("Open the guest messages page of Booking.com, Agoda or Expedia, or WhatsApp Web, first.", "Hãy mở trang tin nhắn của khách trên Booking.com, Agoda, Expedia hoặc WhatsApp Web trước."), true);
+    status(L("Open the guest messages page of Booking.com, Agoda or Expedia, WhatsApp Web or a Freshdesk ticket first.", "Hãy mở trang tin nhắn của khách trên Booking.com, Agoda, Expedia, WhatsApp Web hoặc một ticket Freshdesk trước."), true);
     return null;
   }
   await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: [INBOXES[inbox].script] });
@@ -272,7 +275,9 @@ function renderMessage() {
   $("msgResult").hidden = !message;
   if (!message) return;
   $("msgGuest").textContent = message.guest || (message.convo?.platform === "WhatsApp" && message.ref) || L("Guest", "Khách");
-  $("msgMeta").textContent = message.ref && message.convo?.platform !== "WhatsApp" ? L(`Booking ${message.ref}`, `Đặt phòng ${message.ref}`) : "";
+  const platform = message.convo?.platform;
+  $("msgMeta").textContent =
+    !message.ref || platform === "WhatsApp" ? "" : platform === "Freshdesk" ? `Ticket ${message.ref}` : L(`Booking ${message.ref}`, `Đặt phòng ${message.ref}`);
   $("msgDraft").value = message.text;
   $("msgCount").textContent = chars(message.text.length);
   $("todo").replaceChildren(...message.todo.map((t) => el("li", { textContent: t })));

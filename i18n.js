@@ -36,6 +36,7 @@ const PAGE_TEXT = {
   "Guest messages: open Messages in the Booking.com extranet, Guest messages (the inbox) in the Agoda Partner Portal, or Guest relations → Messages in Expedia Partner Central.":
     "Tin nhắn của khách: mở Tin nhắn trong extranet Booking.com, Tin nhắn của khách (hộp thư) trong Agoda Partner Portal, hoặc Tương tác cùng khách → Tin nhắn trong Expedia Partner Central.",
   "WhatsApp: open web.whatsapp.com and click a guest's chat.": "WhatsApp: mở web.whatsapp.com và bấm vào cuộc trò chuyện của khách.",
+  "Freshdesk email: open a ticket in Freshdesk.": "Email Freshdesk: mở một ticket trong Freshdesk.",
   "Go to Google reviews": "Mở đánh giá Google",
   "Draft reply": "Soạn trả lời",
   "Drafts a reply to the conversation open on the page, from your hotel guideline.":
@@ -88,6 +89,11 @@ const MESSAGES = [
   [/The guest hasn't written anything in this chat yet \(or the messages are not loaded: scroll up in the chat a little\)\./, "Khách chưa viết gì trong cuộc trò chuyện này (hoặc tin nhắn chưa tải: hãy cuộn lên một chút)."],
   [/Open the chat first\./, "Hãy mở cuộc trò chuyện trước."],
   [/WhatsApp did not take the text\. Click in the message box and try again\./, "WhatsApp không nhận nội dung. Bấm vào ô tin nhắn rồi thử lại."],
+  [/Open a ticket first: click a ticket in the list\./, "Hãy mở một ticket trước: bấm vào một ticket trong danh sách."],
+  [/The guest hasn't written in this ticket yet\./, "Khách chưa viết gì trong ticket này."],
+  [/Freshdesk's Reply button was not found\. Reload the page and try again\./, "Không tìm thấy nút Reply của Freshdesk. Hãy tải lại trang rồi thử lại."],
+  [/The reply box did not open\. Click Reply, then press “Fill reply box” again\./, "Ô trả lời không mở. Bấm Reply, rồi bấm “Điền vào ô trả lời” lần nữa."],
+  [/Freshdesk did not take the text\. Click Reply, then press “Fill reply box” again\./, "Freshdesk không nhận nội dung. Bấm Reply, rồi bấm “Điền vào ô trả lời” lần nữa."],
   [/This conversation has no messages to answer yet\./, "Cuộc trò chuyện này chưa có tin nhắn nào cần trả lời."],
   [/Expedia doesn't allow replies in this conversation\.(?: It says: (.*))?/, (_, why) => `Expedia không cho trả lời trong cuộc trò chuyện này.${why ? ` Trang ghi: ${why}` : ""}`],
   [/If Send is still greyed out, click once in the message box\./, "Nếu nút Gửi vẫn mờ, hãy bấm một lần vào ô tin nhắn."],
